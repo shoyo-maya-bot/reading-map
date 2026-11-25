@@ -1,0 +1,380 @@
+{
+  "note": "README のデモ用の架空の記事。タイトル・見出し・要約・URL はすべて作りもので、実在の記事ではない。",
+  "sites": ["notes.example.com", "blog.example.org", "docs.example.net"],
+  "articles": [
+    {
+      "path": "notes.example.com/articles/react-usestate-pitfalls",
+      "daysAgo": 54,
+      "status": "read",
+      "title": "React の useState でつまずく 5 つの場面",
+      "headings": ["状態の更新は非同期", "オブジェクトの状態更新", "前の状態を使う更新"],
+      "summary": "React コンポーネントの状態更新が反映されない、二重に描画されるといった典型的なつまずきを、useState の動きから説明する。"
+    },
+    {
+      "path": "notes.example.com/articles/react-usereducer-form",
+      "daysAgo": 51,
+      "status": "read",
+      "title": "useReducer でフォームの状態管理をすっきりさせる",
+      "headings": ["useReducer の基本形", "フォームの状態管理", "アクションの設計"],
+      "summary": "入力欄が多いフォームの状態管理を、React の useReducer とアクションの設計で整理する。"
+    },
+    {
+      "path": "blog.example.org/react/context-vs-store",
+      "daysAgo": 47,
+      "status": "read",
+      "title": "React Context と外部ストア、状態管理はどちらを選ぶか",
+      "headings": ["Context の再描画", "外部ストアの利点", "状態管理の選び方"],
+      "summary": "React の Context で状態を共有すると再描画が増える理由と、外部ストアを使う判断の目安。"
+    },
+    {
+      "path": "notes.example.com/articles/react-custom-hooks",
+      "daysAgo": 44,
+      "status": "read",
+      "title": "カスタムフックに切り出す React コンポーネントの整理術",
+      "headings": ["カスタムフックの切り出し", "状態とロジックの分離", "テストしやすいフック"],
+      "summary": "React コンポーネントに散らばった状態とロジックをカスタムフックへ切り出して読みやすくする。"
+    },
+    {
+      "path": "blog.example.org/react/useeffect-cleanup",
+      "daysAgo": 40,
+      "status": "read",
+      "title": "useEffect のクリーンアップを忘れたときに起きること",
+      "headings": ["副作用とクリーンアップ", "React の二重実行", "購読の解除"],
+      "summary": "React の useEffect で購読やタイマーを解除しないと何が起きるか。開発時の二重実行の意味も。"
+    },
+    {
+      "path": "notes.example.com/articles/react-server-components",
+      "daysAgo": 33,
+      "status": "read",
+      "title": "React Server Components で状態はどこに置くか",
+      "headings": ["サーバーとクライアントの境界", "状態管理の置き場所", "React のデータ取得"],
+      "summary": "React Server Components を使うとき、状態をサーバーとクライアントのどちらに持つかの考え方。"
+    },
+    {
+      "path": "blog.example.org/react/memo-usememo",
+      "daysAgo": 26,
+      "status": "read",
+      "title": "React.memo と useMemo、使いどころの見極め",
+      "headings": ["再描画の測り方", "useMemo の効く場面", "React の最適化の順番"],
+      "summary": "React の再描画を測ってから memo や useMemo を使う。早すぎる最適化を避ける手順。"
+    },
+
+    {
+      "path": "notes.example.com/articles/typescript-narrowing",
+      "daysAgo": 53,
+      "status": "read",
+      "title": "TypeScript の型の絞り込みを図で理解する",
+      "headings": ["型ガード", "判別可能なユニオン型", "型の絞り込みと制御フロー"],
+      "summary": "TypeScript が if 文や in 演算子で型を絞り込む仕組みを、判別可能なユニオン型を例に説明する。"
+    },
+    {
+      "path": "docs.example.net/typescript/generics-constraints",
+      "daysAgo": 49,
+      "status": "read",
+      "title": "TypeScript ジェネリクスの型制約を使いこなす",
+      "headings": ["ジェネリクスの型引数", "extends による型制約", "型推論との関係"],
+      "summary": "TypeScript のジェネリクスで extends を使った型制約を付け、型推論を壊さずに安全な関数を書く。"
+    },
+    {
+      "path": "notes.example.com/articles/typescript-satisfies",
+      "daysAgo": 42,
+      "status": "read",
+      "title": "TypeScript の satisfies 演算子で型安全な設定オブジェクト",
+      "headings": ["satisfies と型注釈の違い", "型安全な設定", "型の推論を残す"],
+      "summary": "satisfies を使うと、設定オブジェクトの型安全を保ちながら推論された型も残せる。TypeScript の型注釈との違い。"
+    },
+    {
+      "path": "blog.example.org/typescript/utility-types",
+      "daysAgo": 36,
+      "status": "read",
+      "title": "TypeScript のユーティリティ型を自作して学ぶ",
+      "headings": ["Partial と Pick の中身", "Mapped Types", "条件型と infer"],
+      "summary": "TypeScript の Partial や Pick を自分で書き直しながら、Mapped Types と条件型の型の仕組みを学ぶ。"
+    },
+    {
+      "path": "docs.example.net/typescript/strict-mode",
+      "daysAgo": 29,
+      "status": "read",
+      "title": "TypeScript の strict を後から有効にする段取り",
+      "headings": ["strict の中身", "型エラーを段階的に減らす", "any を減らす"],
+      "summary": "既存のプロジェクトで TypeScript の strict を有効にし、型エラーを少しずつ減らしていく進め方。"
+    },
+    {
+      "path": "notes.example.com/articles/typescript-zod-schema",
+      "daysAgo": 19,
+      "status": "read",
+      "title": "TypeScript とスキーマ検証で API の型安全を守る",
+      "headings": ["実行時の型検証", "スキーマから型を作る", "TypeScript の型と境界"],
+      "summary": "外部から来るデータは TypeScript の型だけでは守れない。スキーマ検証で実行時にも型安全を保つ。"
+    },
+    {
+      "path": "blog.example.org/typescript/template-literal-types",
+      "daysAgo": 12,
+      "status": "read",
+      "title": "テンプレートリテラル型で TypeScript の型をもう一段強くする",
+      "headings": ["テンプレートリテラル型", "文字列の型安全", "型レベルの文字列操作"],
+      "summary": "TypeScript のテンプレートリテラル型で、イベント名や URL のパスを型として表す。"
+    },
+
+    {
+      "path": "notes.example.com/articles/docker-multistage",
+      "daysAgo": 50,
+      "status": "read",
+      "title": "Docker のマルチステージビルドでイメージを小さくする",
+      "headings": ["マルチステージビルド", "Docker イメージの層", "ビルドキャッシュ"],
+      "summary": "Docker のマルチステージビルドでビルド用と実行用を分け、コンテナイメージを小さくする。"
+    },
+    {
+      "path": "blog.example.org/infra/docker-compose-dev",
+      "daysAgo": 45,
+      "status": "read",
+      "title": "Docker Compose で開発環境をそろえる",
+      "headings": ["Compose のサービス定義", "ボリュームとネットワーク", "コンテナの起動順"],
+      "summary": "Docker Compose でデータベースとアプリのコンテナをまとめて起動し、チームの開発環境をそろえる。"
+    },
+    {
+      "path": "docs.example.net/aws/ecs-fargate-deploy",
+      "daysAgo": 38,
+      "status": "read",
+      "title": "AWS ECS と Fargate にコンテナをデプロイする流れ",
+      "headings": ["ECS のタスク定義", "Fargate の起動タイプ", "コンテナのデプロイ"],
+      "summary": "AWS の ECS と Fargate を使って Docker コンテナをデプロイするまでの流れと、タスク定義の要点。"
+    },
+    {
+      "path": "notes.example.com/articles/aws-vpc-basics",
+      "daysAgo": 31,
+      "status": "read",
+      "title": "AWS の VPC とサブネットを絵で整理する",
+      "headings": ["VPC とサブネット", "ルートテーブル", "NAT ゲートウェイ"],
+      "summary": "AWS の VPC、パブリックとプライベートのサブネット、ルートテーブルの関係を図で整理する。"
+    },
+    {
+      "path": "blog.example.org/infra/container-healthcheck",
+      "daysAgo": 24,
+      "status": "read",
+      "title": "コンテナのヘルスチェックと再起動の設計",
+      "headings": ["Docker のヘルスチェック", "コンテナの再起動方針", "AWS での監視"],
+      "summary": "コンテナが固まったときに自動で再起動させるためのヘルスチェックの書き方と、AWS での監視。"
+    },
+    {
+      "path": "docs.example.net/aws/iam-least-privilege",
+      "daysAgo": 17,
+      "status": "read",
+      "title": "AWS IAM の最小権限をコンテナごとに設計する",
+      "headings": ["IAM ロール", "タスクロールと実行ロール", "最小権限"],
+      "summary": "AWS の IAM ロールをコンテナのタスクごとに分け、最小権限にするための考え方。"
+    },
+    {
+      "path": "notes.example.com/articles/terraform-aws-modules",
+      "daysAgo": 8,
+      "status": "read",
+      "title": "Terraform で AWS のコンテナ基盤をコードにする",
+      "headings": ["Terraform のモジュール", "AWS のリソース定義", "状態ファイルの管理"],
+      "summary": "Terraform のモジュールで AWS の VPC と ECS のコンテナ基盤をコードとして管理する。"
+    },
+
+    {
+      "path": "notes.example.com/articles/vitest-first-steps",
+      "daysAgo": 34,
+      "status": "read",
+      "title": "Vitest で単体テストを書き始める",
+      "headings": ["Vitest の設定", "テストの書き方", "モックの使い方"],
+      "summary": "Vitest を入れて最初の単体テストを書くまで。テストの書き方とモックの基本。"
+    },
+    {
+      "path": "blog.example.org/testing/mock-boundaries",
+      "daysAgo": 28,
+      "status": "read",
+      "title": "テストのモックはどこで切るべきか",
+      "headings": ["モックの境界", "テストダブルの種類", "壊れにくいテスト"],
+      "summary": "モックを使いすぎるとテストが壊れやすくなる。どの境界でモックを入れるかの判断。"
+    },
+    {
+      "path": "notes.example.com/articles/playwright-e2e",
+      "daysAgo": 22,
+      "status": "read",
+      "title": "Playwright で E2E テストを安定させるコツ",
+      "headings": ["Playwright のロケーター", "待ち時間とテストの安定", "E2E テストの並列実行"],
+      "summary": "Playwright の E2E テストが不安定になる原因と、ロケーターや自動待機を使った対策。"
+    },
+    {
+      "path": "docs.example.net/testing/test-pyramid",
+      "daysAgo": 15,
+      "status": "read",
+      "title": "テストピラミッドを今のプロジェクトに当てはめる",
+      "headings": ["単体テストと E2E テスト", "テストの比率", "テストの実行時間"],
+      "summary": "単体テスト、結合テスト、E2E テストの割合をどう決めるか。テストピラミッドの考え方を実際に当てはめる。"
+    },
+    {
+      "path": "blog.example.org/testing/snapshot-testing",
+      "daysAgo": 10,
+      "status": "read",
+      "title": "スナップショットテストを続けるか、やめるか",
+      "headings": ["スナップショットテストの利点", "テストの更新疲れ", "Vitest での使い方"],
+      "summary": "スナップショットテストは便利だが更新が雑になりがち。Vitest で使うときの判断基準。"
+    },
+    {
+      "path": "notes.example.com/articles/tdd-small-steps",
+      "daysAgo": 6,
+      "status": "read",
+      "title": "テスト駆動開発を小さな一歩から始める",
+      "headings": ["テスト駆動開発の手順", "失敗するテストを書く", "リファクタリング"],
+      "summary": "テスト駆動開発（TDD）を、失敗するテストを 1 つ書くところから始める練習の手順。"
+    },
+
+    {
+      "path": "notes.example.com/articles/github-actions-cache",
+      "daysAgo": 46,
+      "status": "read",
+      "title": "GitHub Actions のキャッシュで CI を速くする",
+      "headings": ["actions のキャッシュ", "依存関係のキャッシュキー", "CI の実行時間"],
+      "summary": "GitHub Actions で依存関係をキャッシュし、CI の実行時間を短くする設定とキャッシュキーの決め方。"
+    },
+    {
+      "path": "blog.example.org/git/rebase-vs-merge",
+      "daysAgo": 39,
+      "status": "read",
+      "title": "Git の rebase と merge、チームでの使い分け",
+      "headings": ["Git の rebase", "merge コミット", "ブランチの履歴"],
+      "summary": "Git の rebase と merge の違いと、チームでブランチの履歴をきれいに保つための使い分け。"
+    },
+    {
+      "path": "docs.example.net/github/actions-matrix",
+      "daysAgo": 30,
+      "status": "read",
+      "title": "GitHub Actions のマトリックスで複数環境の CI を回す",
+      "headings": ["マトリックス戦略", "OS ごとの CI", "GitHub Actions の並列実行"],
+      "summary": "GitHub Actions のマトリックスで、OS やバージョンの組み合わせごとに CI を並列で回す。"
+    },
+    {
+      "path": "notes.example.com/articles/git-bisect",
+      "daysAgo": 20,
+      "status": "read",
+      "title": "Git bisect でバグが入ったコミットを探す",
+      "headings": ["Git bisect の流れ", "自動で二分探索", "コミットの履歴"],
+      "summary": "Git bisect でコミットの履歴を二分探索し、バグが入ったコミットを素早く見つける。"
+    },
+    {
+      "path": "blog.example.org/github/actions-pin-sha",
+      "daysAgo": 13,
+      "status": "read",
+      "title": "GitHub Actions のアクションを SHA で固定する理由",
+      "headings": ["アクションのバージョン指定", "SHA での固定", "CI のサプライチェーン"],
+      "summary": "GitHub Actions のアクションをタグではなく SHA で固定し、CI のサプライチェーンの危険を減らす。"
+    },
+    {
+      "path": "docs.example.net/github/branch-protection",
+      "daysAgo": 4,
+      "status": "read",
+      "title": "GitHub のブランチ保護と CI の必須チェック",
+      "headings": ["ブランチ保護ルール", "必須の CI チェック", "GitHub のレビュー"],
+      "summary": "GitHub のブランチ保護で、CI が通らないとマージできないようにする設定。"
+    },
+
+    {
+      "path": "notes.example.com/articles/rust-ownership",
+      "daysAgo": 5,
+      "status": "read",
+      "title": "Rust の所有権と借用を図でつかむ",
+      "headings": ["Rust の所有権", "借用とライフタイム", "ムーブとコピー"],
+      "summary": "Rust の所有権、借用、ライフタイムを図で整理し、コンパイルエラーの意味を読めるようにする。"
+    },
+    {
+      "path": "blog.example.org/rust/result-error-handling",
+      "daysAgo": 4,
+      "status": "read",
+      "title": "Rust の Result と ? 演算子でエラー処理を書く",
+      "headings": ["Result 型", "? 演算子", "Rust のエラー型の設計"],
+      "summary": "Rust の Result 型と ? 演算子でエラー処理を短く書き、独自のエラー型を設計する。"
+    },
+    {
+      "path": "notes.example.com/articles/rust-traits",
+      "daysAgo": 3,
+      "status": "read",
+      "title": "Rust のトレイトでインターフェースを表す",
+      "headings": ["トレイトの定義", "ジェネリクスとトレイト境界", "Rust の動的ディスパッチ"],
+      "summary": "Rust のトレイトで共通のふるまいを表し、トレイト境界と動的ディスパッチを使い分ける。"
+    },
+    {
+      "path": "docs.example.net/rust/async-tokio",
+      "daysAgo": 2,
+      "status": "read",
+      "title": "Rust の非同期処理を tokio で始める",
+      "headings": ["async と await", "tokio のランタイム", "Rust の非同期タスク"],
+      "summary": "Rust の async と await、tokio のランタイムで非同期タスクを動かすまで。"
+    },
+    {
+      "path": "blog.example.org/rust/cargo-workspace",
+      "daysAgo": 1,
+      "status": "read",
+      "title": "Rust の Cargo ワークスペースでクレートを分ける",
+      "headings": ["Cargo ワークスペース", "クレートの分割", "Rust の依存関係"],
+      "summary": "Rust の Cargo ワークスペースで 1 つのリポジトリに複数のクレートを置き、依存関係を整理する。"
+    },
+    {
+      "path": "notes.example.com/articles/rust-lifetime-errors",
+      "daysAgo": 0,
+      "status": "read",
+      "title": "Rust のライフタイムエラーを読み解く",
+      "headings": ["ライフタイム注釈", "借用チェッカー", "Rust のエラーメッセージ"],
+      "summary": "Rust の借用チェッカーが出すライフタイムのエラーメッセージを読み、直し方を考える。"
+    },
+
+    {
+      "path": "notes.example.com/articles/react-suspense-data",
+      "daysAgo": 9,
+      "status": "skimmed",
+      "title": "React Suspense でデータ取得の状態を整理する",
+      "headings": ["Suspense の境界", "読み込み中の状態", "React のエラー境界"],
+      "summary": "React Suspense で読み込み中とエラーの状態をコンポーネントの外に出す。"
+    },
+    {
+      "path": "blog.example.org/react/state-machine",
+      "daysAgo": 14,
+      "status": "seen",
+      "title": "状態機械で React の画面の状態管理を見通しよくする",
+      "headings": [],
+      "summary": ""
+    },
+    {
+      "path": "docs.example.net/typescript/branded-types",
+      "daysAgo": 7,
+      "status": "seen",
+      "title": "TypeScript のブランド型で ID の取り違えを防ぐ",
+      "headings": [],
+      "summary": ""
+    },
+    {
+      "path": "notes.example.com/articles/typescript-overload",
+      "daysAgo": 11,
+      "status": "skimmed",
+      "title": "TypeScript の関数オーバーロードとユニオン型の使い分け",
+      "headings": ["オーバーロード", "ユニオン型の引数"],
+      "summary": "TypeScript の関数オーバーロードを使うべき場面と、ユニオン型で十分な場面。"
+    },
+    {
+      "path": "blog.example.org/infra/aws-cost-container",
+      "daysAgo": 6,
+      "status": "seen",
+      "title": "AWS のコンテナ運用でかかる費用を見積もる",
+      "headings": [],
+      "summary": ""
+    },
+    {
+      "path": "notes.example.com/articles/playwright-visual",
+      "daysAgo": 3,
+      "status": "seen",
+      "title": "Playwright の見た目の比較テストを CI で回す",
+      "headings": [],
+      "summary": ""
+    },
+    {
+      "path": "docs.example.net/github/actions-reusable",
+      "daysAgo": 2,
+      "status": "skimmed",
+      "title": "GitHub Actions の再利用できるワークフローを作る",
+      "headings": ["再利用ワークフロー", "入力と secrets"],
+      "summary": "GitHub Actions のワークフローを共通化し、複数のリポジトリの CI で使い回す。"
+    }
+  ]
+}

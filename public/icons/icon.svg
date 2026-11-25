@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <title>読書海図</title>
+  <rect x="4" y="4" width="120" height="120" rx="26" fill="#cfe3e6"/>
+  <path d="M18 44h92M18 84h92M44 18v92M84 18v92" stroke="#a9c9d0" stroke-width="2" stroke-dasharray="3 5"/>
+  <path d="M30 70c-2-16 10-30 28-32 12-1 20 6 30 5 14-1 20 10 17 22-3 13-15 20-30 21-10 1-16 8-28 6-11-2-16-10-17-22z" fill="#e2eff0"/>
+  <path d="M36 69c-1-13 9-24 23-25 10-1 17 5 25 4 11-1 16 8 14 17-2 11-12 16-24 17-8 1-13 6-23 5-9-1-14-8-15-18z" fill="#a9cfb6" stroke="#1c3442" stroke-width="4"/>
+  <path d="M52 68c0-6 5-10 11-10 5 0 7 3 12 3 5 0 8 4 7 8-1 5-6 7-11 7-4 0-6 2-10 2-5 0-9-4-9-10z" fill="none" stroke="#6f9f80" stroke-width="3"/>
+  <path d="M86 26v22" stroke="#1c3442" stroke-width="4" stroke-linecap="round"/>
+  <path d="M86 26l18 6-18 7z" fill="#b8392a"/>
+</svg>

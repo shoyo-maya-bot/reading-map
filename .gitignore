@@ -1,0 +1,7 @@
+node_modules/
+dist/
+coverage/
+*.zip
+.env
+# npm run fetch-model で取得する埋め込みモデル（約 135MB）。リポジトリには入れない
+public/models/
