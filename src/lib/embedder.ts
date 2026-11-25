@@ -39,15 +39,21 @@ export class HashEmbedder implements Embedder {
 }
 
 export const MODEL_ID = "Xenova/multilingual-e5-small";
+/** 取得するモデルの版（Hugging Face のコミット）。scripts/fetch-model.mjs と同じ */
+export const MODEL_REVISION = "761b726dd34fb83930e26aab4e9ac3899aa1fa78";
+/** 記事に保存する「どのモデルで作ったベクトルか」。版を変えたら作り直しになる */
+export const MODEL_KEY = `${MODEL_ID}@${MODEL_REVISION}`;
+/** このモデルのベクトルの次元 */
+export const MODEL_DIM = 384;
 
 /**
  * transformers.js でブラウザの中だけで埋め込みを作る。
  * - モデルは初回だけ Hugging Face から取得し、ブラウザのキャッシュ（Cache Storage）に置く
  * - 拡張に models/ を同梱していれば、そちらを使ってネットワークに出ない
- * - ONNX Runtime の wasm は拡張に同梱したものを使う（CDN からは読まない）
+ * - ONNX Runtime の wasm と読み込み部品（mjs）は拡張に同梱したものを使う（CDN からは読まない）
  */
 export class TransformersEmbedder implements Embedder {
-  readonly model = MODEL_ID;
+  readonly model = MODEL_KEY;
   private extractor: Promise<(texts: string[], opts: object) => Promise<{ tolist(): number[][] }>> | null = null;
 
   constructor(
@@ -71,15 +77,20 @@ export class TransformersEmbedder implements Embedder {
       t.env.useWasmCache = false;
       const wasm = t.env.backends.onnx.wasm as { wasmPaths?: unknown; numThreads?: number } | undefined;
       if (wasm) {
-        // 読み込み部品（mjs）は transformers.js の中に入っているので、wasm の場所だけ渡す
-        const { default: wasmUrl } = await import(
-          "../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm?url"
-        );
-        wasm.wasmPaths = { wasm: new URL(wasmUrl, location.href).href };
+        // wasm と読み込み部品（mjs）の両方を、拡張に同梱したものから読む
+        const [{ default: wasmUrl }, { default: mjsUrl }] = await Promise.all([
+          import("../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm?url"),
+          import("../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.mjs?url"),
+        ]);
+        wasm.wasmPaths = {
+          wasm: new URL(wasmUrl, location.href).href,
+          mjs: new URL(mjsUrl, location.href).href,
+        };
         wasm.numThreads = 1;
       }
       const totals = new Map<string, { loaded: number; total: number }>();
       const pipe = await t.pipeline("feature-extraction", MODEL_ID, {
+        revision: MODEL_REVISION,
         dtype: "q8",
         device: "wasm",
         progress_callback: (p: { status: string; file?: string; loaded?: number; total?: number }) => {

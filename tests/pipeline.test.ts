@@ -23,6 +23,17 @@ describe("pipeline（偽の埋め込みで通し）", () => {
     expect(await loadDiscoveries(store)).toHaveLength(3);
   });
 
+  it("中身の壊れたベクトル（NaN・次元違い）は作り直す", async () => {
+    const store = new MemoryStore();
+    const [a, b] = threeTopics();
+    await store.putArticles([
+      { ...a, vector: [Number.NaN, 1], vectorModel: fakeEmbedder.model },
+      { ...b, vector: (await fakeEmbedder.embed(["x"]))[0], vectorModel: fakeEmbedder.model },
+    ]);
+    expect(await embedPending(store, fakeEmbedder)).toBe(1);
+    expect((await store.getArticle(a.id))?.vector?.every(Number.isFinite)).toBe(true);
+  });
+
   it("デモのデータは、端末のデータとは別のメモリ上に作られ、今週の新大陸として Rust の島が見つかる", async () => {
     const store = await loadDemo(NOW);
     const themes = await loadThemes(store);

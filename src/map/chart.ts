@@ -1,6 +1,7 @@
 import { islandPath, layoutIslands } from "../lib/layout";
 import { levelFor, levelTitle } from "../lib/level";
 import type { Theme } from "../lib/types";
+import { safeHue } from "../lib/validate";
 import { s } from "./dom";
 
 /** 横長の画面と縦長の画面（スマートフォン）で、地図の座標の広さを変える */
@@ -87,7 +88,7 @@ export function renderChart(opts: ChartOptions): SVGSVGElement {
       role: "button",
       "aria-pressed": selected ? "true" : "false",
       "aria-label": `${t.name}、レベル ${level} ${levelTitle(level)}、読んだ記事 ${count} 本`,
-      style: `--h:${t.hue}`,
+      style: `--h:${safeHue(t.hue)}`,
       "data-theme-id": t.id,
     });
     g.addEventListener("click", () => onSelect(t.id));

@@ -1,6 +1,7 @@
 import { islandPath } from "../lib/layout";
 import { levelTitle } from "../lib/level";
 import type { Discovery, Theme } from "../lib/types";
+import { safeHue } from "../lib/validate";
 import { h, prefersReducedMotion, s } from "./dom";
 
 /**
@@ -26,7 +27,12 @@ export function showDiscoveries(queue: Discovery[], themes: Theme[]): Promise<st
     };
     const island = s(
       "svg",
-      { viewBox: "0 0 240 180", class: "disc-island", "aria-hidden": "true", style: `--h:${theme?.hue ?? 160}` },
+      {
+        viewBox: "0 0 240 180",
+        class: "disc-island",
+        "aria-hidden": "true",
+        style: `--h:${safeHue(theme?.hue ?? 160)}`,
+      },
       s("rect", { x: 0, y: 0, width: 240, height: 180, class: "sea" }),
       s("path", { d: islandPath(120, 92, 74, `${main.themeId}-shoal`), class: "shoal" }),
       s("path", { d: islandPath(120, 92, 58, main.themeId), class: "land draw", pathLength: 1 }),

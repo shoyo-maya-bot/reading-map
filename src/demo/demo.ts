@@ -1,5 +1,5 @@
 import { MemoryStore } from "../lib/db";
-import { HashEmbedder, MODEL_ID } from "../lib/embedder";
+import { HashEmbedder, MODEL_KEY } from "../lib/embedder";
 import { embedPending, rebuild } from "../lib/pipeline";
 import { articleId, mergeSettings } from "../lib/sites";
 import type { Article } from "../lib/types";
@@ -41,7 +41,7 @@ export function demoArticles(now: number, vectors?: Record<string, number[]>): A
     const v = vectors?.[d.path];
     if (v) {
       a.vector = v;
-      a.vectorModel = MODEL_ID;
+      a.vectorModel = MODEL_KEY;
     }
     return a;
   });
@@ -61,11 +61,13 @@ export async function loadDemo(now = Date.now()): Promise<MemoryStore> {
   await store.setMeta("settings", mergeSettings({ sites: DEMO_SITES }));
   const cutoff = now - 7 * DAY;
   await store.putArticles(all.filter((a) => (a.lastVisitAt ?? a.firstSeenAt) < cutoff));
-  if (!vectors) await embedPending(store, new HashEmbedder());
-  await rebuild(store, { now: cutoff });
+  const hash = new HashEmbedder();
+  const model = vectors ? MODEL_KEY : hash.model;
+  if (!vectors) await embedPending(store, hash);
+  await rebuild(store, { now: cutoff, model });
   await store.putArticles(all.filter((a) => (a.lastVisitAt ?? a.firstSeenAt) >= cutoff));
-  if (!vectors) await embedPending(store, new HashEmbedder());
-  await rebuild(store, { now });
+  if (!vectors) await embedPending(store, hash);
+  await rebuild(store, { now, model });
   // 最初の地図作りで出た知らせは見せない（いま見つかった新大陸だけを見せる）
   const queue = (await store.getMeta<{ at: number }[]>("discoveries")) ?? [];
   await store.setMeta(

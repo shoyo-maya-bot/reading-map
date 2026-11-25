@@ -1,17 +1,26 @@
 import { fromHistory } from "../lib/capture";
 import { IdbStore, loadDiscoveries, loadSettings, loadThemes, type Store } from "../lib/db";
-import { MODEL_ID, TransformersEmbedder } from "../lib/embedder";
+import { MODEL_KEY, TransformersEmbedder } from "../lib/embedder";
 import { exportData, mergeArticles, parseImport } from "../lib/exportImport";
 import { levelTitle, progress } from "../lib/level";
 import { embedPending, rebuild } from "../lib/pipeline";
 import { recommend, searchSuggestions } from "../lib/recommend";
-import { isArticleLikeUrl, normalizeHost } from "../lib/sites";
+import { DEFAULT_SETTINGS, isArticleLikeUrl, normalizeHost } from "../lib/sites";
 import type { Article, Discovery, Settings, Theme } from "../lib/types";
+import { isValidVector, LIMITS, safeHue } from "../lib/validate";
 import { weeklyTrend } from "../lib/weekly";
 import { chartSize, renderChart } from "./chart";
 import { showDiscoveries } from "./discovery";
 import { formatDate, h } from "./dom";
-import { hasSitePermission, isExtension, removeSite, requestHistory, requestSites, searchHistory } from "./platform";
+import {
+  hasSitePermission,
+  isExtension,
+  releaseHistory,
+  removeSite,
+  requestHistory,
+  requestSites,
+  searchHistory,
+} from "./platform";
 import { renderWeekly } from "./weeklyChart";
 
 const params = new URLSearchParams(location.search);
@@ -35,7 +44,8 @@ let state: State;
 const app = document.getElementById("app") as HTMLElement;
 
 async function boot() {
-  const now = params.has("now") ? Number(params.get("now")) : Date.now();
+  const nowParam = Number(params.get("now"));
+  const now = params.has("now") && Number.isFinite(nowParam) ? nowParam : Date.now();
   let store: Store;
   if (DEMO) {
     const { loadDemo } = await import("../demo/demo");
@@ -45,7 +55,7 @@ async function boot() {
   }
   state = {
     store,
-    settings: await loadSettings(store),
+    settings: DEFAULT_SETTINGS,
     articles: [],
     themes: [],
     assignments: new Map(),
@@ -56,15 +66,29 @@ async function boot() {
     missingSites: [],
     now,
   };
-  await reload();
+  // ここから先で失敗しても、タブと設定画面（書き出し・すべて削除）は使えるようにする
+  await safely("記録を読み込めませんでした", reload);
   if (params.get("theme") === "largest" || DEMO) selectLargest();
   render();
   if (!DEMO) {
-    await refreshPermissions();
+    await safely("サイトの許可を確かめられませんでした", refreshPermissions);
     render();
     await processPending();
   }
-  await flushDiscoveries();
+  await safely("知らせを表示できませんでした", flushDiscoveries);
+}
+
+/** 失敗しても画面は描き、状態の欄に理由を出す */
+async function safely(label: string, fn: () => Promise<unknown>): Promise<boolean> {
+  try {
+    await fn();
+    return true;
+  } catch (e) {
+    console.error(e);
+    setStatus(`${label}（${e instanceof Error ? e.message : String(e)}）`.slice(0, 300), "error");
+    render();
+    return false;
+  }
 }
 
 async function reload() {
@@ -101,14 +125,14 @@ function setStatus(text: string, kind: State["statusKind"] = "idle") {
 
 /** まだベクトルのない記事を埋め込み、テーマを作り直す */
 async function processPending() {
-  const pending = state.articles.filter((a) => !a.vector || a.vectorModel !== MODEL_ID);
+  const pending = state.articles.filter((a) => a.vectorModel !== MODEL_KEY || !isValidVector(a.vector, a.vectorModel));
   if (pending.length === 0) {
     await rebuildAndRender();
     return;
   }
   const embedder = new TransformersEmbedder(
     (p) => (isExtension ? chrome.runtime.getURL(p) : new URL(p, location.href).href),
-    (p) => setStatus(`モデルを準備しています（初回のみ・約 118MB）… ${Math.round(p.loaded * 100)}%`, "busy"),
+    (p) => setStatus(`モデルを準備しています（初回のみ・約 135MB）… ${Math.round(p.loaded * 100)}%`, "busy"),
   );
   try {
     setStatus(`${pending.length} 本の記事を端末の中で読み解いています…`, "busy");
@@ -127,8 +151,8 @@ async function processPending() {
 }
 
 async function rebuildAndRender() {
-  await rebuild(state.store, { now: Date.now() });
-  await reload();
+  await safely("島を作り直せませんでした", () => rebuild(state.store, { now: Date.now(), model: MODEL_KEY }));
+  await safely("記録を読み込めませんでした", reload);
   if (!state.selectedId) selectLargest();
   render();
 }
@@ -151,7 +175,7 @@ async function flushDiscoveries() {
 function render() {
   const focusedTheme = (document.activeElement as HTMLElement | null)?.dataset?.themeId;
   app.replaceChildren(header(), state.tab === "map" ? mapView() : settingsView());
-  if (focusedTheme) (app.querySelector(`[data-theme-id="${focusedTheme}"]`) as HTMLElement | null)?.focus();
+  if (focusedTheme) (app.querySelector(`[data-theme-id="${CSS.escape(focusedTheme)}"]`) as HTMLElement | null)?.focus();
 }
 
 function header(): HTMLElement {
@@ -264,7 +288,7 @@ function legend(): HTMLElement {
           "button",
           {
             class: `chip${t.id === state.selectedId ? " is-on" : ""}`,
-            style: `--h:${t.hue}`,
+            style: `--h:${safeHue(t.hue)}`,
             onclick: () => {
               state.selectedId = t.id === state.selectedId ? null : t.id;
               render();
@@ -356,7 +380,7 @@ function themePanel(t: Theme): HTMLElement {
   }
   return h(
     "div",
-    { class: "panel-body", style: `--h:${t.hue}` },
+    { class: "panel-body", style: `--h:${safeHue(t.hue)}` },
     h("p", { class: "found" }, `${formatDate(t.discoveredAt)}に発見`),
     h("h2", { class: "theme-name" }, t.name),
     h(
@@ -466,8 +490,20 @@ function settingsView(): HTMLElement {
                 class: "btn quiet",
                 "aria-label": `${host} を外す`,
                 onclick: async () => {
+                  const recorded = state.articles.filter((a) => a.host === host);
+                  // 記録も消すかを尋ねる（キャンセルなら記録は残し、これからの記録だけ止める）
+                  const alsoDelete =
+                    recorded.length > 0 &&
+                    confirm(
+                      `${host} を外します。このサイトの記録 ${recorded.length} 本も削除しますか？\n「キャンセル」を押すと、記録は残してこれからの記録だけを止めます。`,
+                    );
                   await removeSite(host);
                   await save({ sites: st.sites.filter((x) => x !== host) });
+                  if (alsoDelete) {
+                    await state.store.deleteArticles(recorded.map((a) => a.id));
+                    await rebuildAndRender();
+                    setStatus(`${host} の記録 ${recorded.length} 本を削除しました`);
+                  }
                   await refreshPermissions();
                   render();
                 },
@@ -527,7 +563,13 @@ function settingsView(): HTMLElement {
               setStatus("履歴の読み取りが許可されなかったので、取り込みませんでした。", "error");
               return;
             }
-            const items = await searchHistory(90);
+            let items: chrome.history.HistoryItem[];
+            try {
+              items = await searchHistory(90);
+            } finally {
+              // 履歴の読み取りは取り込みの間だけ。終わったら権限を返す
+              await releaseHistory();
+            }
             const found = items
               .filter((i) => i.url && isArticleLikeUrl(i.url))
               .map((i) => fromHistory(i, state.settings.sites))
@@ -561,7 +603,13 @@ function settingsView(): HTMLElement {
           "label",
           { class: "btn" },
           "JSON から読み込む",
-          h("input", { type: "file", accept: "application/json,.json", class: "visually-hidden", onchange: doImport }),
+          h("input", {
+            type: "file",
+            accept: "application/json,.json",
+            class: "visually-hidden",
+            disabled: DEMO,
+            onchange: doImport,
+          }),
         ),
         h("button", { class: "btn danger", onclick: doDeleteAll }, "すべて削除する"),
       ),
@@ -573,7 +621,7 @@ function settingsView(): HTMLElement {
       h(
         "p",
         { class: "hint" },
-        "Xenova/multilingual-e5-small（約 118MB）をブラウザの中で動かします。初回だけ Hugging Face からモデルのファイルを取得し、以後はブラウザのキャッシュを使います。記事の内容はモデルの取得先にも送りません。",
+        "Xenova/multilingual-e5-small（約 135MB）をブラウザの中で動かします。初回だけ Hugging Face からモデルのファイルを取得し、以後はブラウザのキャッシュを使います。記事の内容はモデルの取得先にも送りません。",
       ),
     ),
   );
@@ -606,15 +654,16 @@ async function doExport() {
 }
 
 async function doImport(e: Event) {
-  const file = (e.target as HTMLInputElement).files?.[0];
+  const input = e.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = "";
   if (!file) return;
   try {
+    if (file.size > LIMITS.fileBytes) throw new Error("ファイルが大きすぎます（50MB まで）。");
+    // 島（themes）は読み込まず、読み込んだ記事から作り直す
     const data = parseImport(await file.text());
     const merged = mergeArticles(await state.store.allArticles(), data.articles);
     await state.store.putArticles(merged);
-    if ((await loadThemes(state.store)).length === 0 && data.themes.length > 0) {
-      await state.store.setMeta("themes", data.themes);
-    }
     await reload();
     setStatus(`${data.articles.length} 本を読み込みました`);
     state.tab = "map";

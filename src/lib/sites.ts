@@ -128,7 +128,12 @@ export function searchUrl(host: string, query: string): string | null {
 export function mergeSettings(partial: Partial<Settings> | undefined): Settings {
   const s = { ...DEFAULT_SETTINGS, ...(partial ?? {}) };
   s.sites = Array.from(
-    new Set((Array.isArray(s.sites) ? s.sites : DEFAULT_SITES).map((h) => normalizeHost(String(h))).filter(Boolean)),
+    new Set(
+      (Array.isArray(s.sites) ? s.sites : DEFAULT_SITES)
+        .slice(0, 200)
+        .map((h) => normalizeHost(String(h).slice(0, 300)))
+        .filter(Boolean),
+    ),
   ) as string[];
   s.minDwellSec = clampNumber(s.minDwellSec, 0, 600, DEFAULT_SETTINGS.minDwellSec);
   s.minScrollDepth = clampNumber(s.minScrollDepth, 0, 1, DEFAULT_SETTINGS.minScrollDepth);

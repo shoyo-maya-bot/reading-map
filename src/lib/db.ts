@@ -1,5 +1,6 @@
 import { mergeSettings } from "./sites";
 import type { Article, Discovery, Settings, Theme } from "./types";
+import { sanitizeThemes } from "./validate";
 
 /** データの置き場所。拡張では IndexedDB、デモではメモリ */
 export interface Store {
@@ -17,8 +18,9 @@ export type MetaKey = "themes" | "discoveries" | "settings";
 export async function loadSettings(store: Store): Promise<Settings> {
   return mergeSettings(await store.getMeta<Partial<Settings>>("settings"));
 }
+/** 保存済みの島。形が壊れていたら空を返す（呼び出し側が作り直す） */
 export async function loadThemes(store: Store): Promise<Theme[]> {
-  return (await store.getMeta<Theme[]>("themes")) ?? [];
+  return sanitizeThemes(await store.getMeta<unknown>("themes"));
 }
 export async function loadDiscoveries(store: Store): Promise<Discovery[]> {
   return (await store.getMeta<Discovery[]>("discoveries")) ?? [];

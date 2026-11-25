@@ -1,4 +1,5 @@
 import type { Theme } from "../lib/types";
+import { safeHue } from "../lib/validate";
 import { formatWeek, type WeekBucket } from "../lib/weekly";
 import { s } from "./dom";
 
@@ -42,7 +43,7 @@ export function renderWeekly(buckets: WeekBucket[], themes: Theme[], selectedId:
         width: barW,
         height: Math.max(0, y0 - y1 - 1),
         class: `seg${dim ? " is-dim" : ""}`,
-        style: theme ? `--h:${theme.hue}` : "--h:200",
+        style: theme ? `--h:${safeHue(theme.hue)}` : "--h:200",
       });
       rect.append(s("title", {}, `${formatWeek(b.start)}の週　${theme?.name ?? "未分類"}　${n} 本`));
       svg.append(rect);

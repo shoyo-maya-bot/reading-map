@@ -3,6 +3,7 @@ import { loadDiscoveries, loadThemes, type Store } from "./db";
 import type { Embedder } from "./embedder";
 import { type BuildOptions, buildThemes } from "./themes";
 import type { Article, Discovery, Theme } from "./types";
+import { isValidVector } from "./validate";
 
 /** ベクトルがまだない記事（またはモデルを変えた記事）を埋め込む */
 export async function embedPending(
@@ -12,7 +13,7 @@ export async function embedPending(
   batchSize = 8,
 ): Promise<number> {
   const all = await store.allArticles();
-  const pending = all.filter((a) => !a.vector || a.vectorModel !== embedder.model);
+  const pending = all.filter((a) => a.vectorModel !== embedder.model || !isValidVector(a.vector, a.vectorModel));
   // 読んだ記事を先に
   pending.sort((a, b) => (a.status === "read" ? 0 : 1) - (b.status === "read" ? 0 : 1));
   let done = 0;

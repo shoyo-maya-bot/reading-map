@@ -38,7 +38,7 @@ export function s<K extends keyof SVGElementTagNameMap>(
 }
 
 export function formatDate(ms: number | undefined): string {
-  if (ms === undefined) return "";
+  if (ms === undefined || !Number.isFinite(ms)) return "";
   const d = new Date(ms);
   return `${d.getMonth() + 1}月${d.getDate()}日`;
 }

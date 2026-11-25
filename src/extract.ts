@@ -44,10 +44,19 @@ export function extractPage() {
   const w = window as unknown as { __readingMapTracker?: boolean };
   if (!w.__readingMapTracker) {
     w.__readingMapTracker = true;
+    let stopped = false;
     let url = location.href.split("#")[0];
     let visibleSince = document.visibilityState === "visible" ? Date.now() : 0;
     let pendingMs = 0;
     let maxDepth = 0;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    // 拡張が「記録しない」と返したら（記録オフ・許可の取り消しなど）、数えるのをやめる。
+    // 次にこのページへ差し込まれたときは、また新しく数え始める
+    const stop = () => {
+      stopped = true;
+      clearInterval(timer);
+      w.__readingMapTracker = false;
+    };
     const depth = () => {
       const h = document.documentElement.scrollHeight - window.innerHeight;
       return h <= 0 ? 1 : Math.min(1, window.scrollY / h);
@@ -59,19 +68,26 @@ export function extractPage() {
       }
     };
     const flush = () => {
+      if (stopped) return;
       take();
       if (pendingMs <= 0 && maxDepth <= 0) return;
       try {
-        chrome.runtime.sendMessage({ type: "rm:dwell", url, dwellMs: pendingMs, scrollDepth: maxDepth });
+        chrome.runtime
+          .sendMessage({ type: "rm:dwell", url, dwellMs: pendingMs, scrollDepth: maxDepth })
+          .then((res: { stop?: boolean } | undefined) => {
+            if (res?.stop) stop();
+          })
+          .catch(stop);
       } catch {
-        // 拡張が更新・削除されたあとは送れない。何もしない
+        // 拡張が更新・削除されたあとは送れない
+        stop();
       }
       pendingMs = 0;
     };
     window.addEventListener(
       "scroll",
       () => {
-        maxDepth = Math.max(maxDepth, depth());
+        if (!stopped) maxDepth = Math.max(maxDepth, depth());
       },
       { passive: true },
     );
@@ -82,7 +98,7 @@ export function extractPage() {
     window.addEventListener("pagehide", flush);
     // 5 秒ごとに送る（ページを閉じる瞬間の送信は届かないことがあるため）。
     // ページ内遷移（SPA）で URL が変わったら前の記事の分を確定する
-    setInterval(() => {
+    timer = setInterval(() => {
       const now = location.href.split("#")[0];
       if (now !== url) {
         flush();

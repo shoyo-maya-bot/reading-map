@@ -29,8 +29,9 @@ try {
   let [worker] = context.serviceWorkers();
   worker ??= await context.waitForEvent("serviceworker", { timeout: 15_000 });
   const extensionId = new URL(worker.url()).host;
-  // インストール直後に開く案内のタブは閉じる
-  for (const p of context.pages()) if (p.url().includes("welcome")) await p.close();
+  // インストール直後に開く学習マップのタブは閉じる
+  await new Promise((r) => setTimeout(r, 800));
+  for (const p of context.pages()) if (p.url().startsWith("chrome-extension://")) await p.close();
 
   const page = await context.newPage();
   const errors = [];

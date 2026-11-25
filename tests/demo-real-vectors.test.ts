@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import data from "../src/demo/articles.json";
 import { demoArticles } from "../src/demo/demo";
 import vectors from "../src/demo/vectors.json";
+import { MODEL_KEY } from "../src/lib/embedder";
 import { buildThemes } from "../src/lib/themes";
 import { NOW } from "./helpers";
 
@@ -19,7 +20,7 @@ describe("本物の埋め込みでの島づくり（デモの架空記事）", (
 
   it("すべての記事にベクトルがある", () => {
     expect(Object.keys(vectors.vectors)).toHaveLength(data.articles.length);
-    expect(vectors.model).toBe("Xenova/multilingual-e5-small");
+    expect(vectors.model).toBe(MODEL_KEY);
   });
 
   it("4〜10 個の島に分かれる", () => {

@@ -28,6 +28,11 @@ export async function requestHistory(): Promise<boolean> {
   return chrome.permissions.request({ permissions: ["history"] });
 }
 
+export async function releaseHistory(): Promise<void> {
+  if (!isExtension) return;
+  await chrome.permissions.remove({ permissions: ["history"] }).catch(() => false);
+}
+
 export async function searchHistory(days: number): Promise<chrome.history.HistoryItem[]> {
   return chrome.history.search({ text: "", startTime: Date.now() - days * 86_400_000, maxResults: 5000 });
 }

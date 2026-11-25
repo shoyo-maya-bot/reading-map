@@ -2,6 +2,7 @@ import { type AutoKOptions, autoKMeans, nearest } from "./kmeans";
 import { levelFor } from "./level";
 import { nameClusters } from "./naming";
 import type { Article, Discovery, Theme } from "./types";
+import { isValidVector } from "./validate";
 import { centroid, normalize } from "./vector";
 
 export interface BuildResult {
@@ -13,6 +14,8 @@ export interface BuildResult {
 
 export interface BuildOptions extends AutoKOptions {
   now?: number;
+  /** このモデルで作ったベクトルだけを使う（未指定なら全部） */
+  model?: string;
 }
 
 /**
@@ -22,7 +25,13 @@ export interface BuildOptions extends AutoKOptions {
  */
 export function buildThemes(articles: Article[], previous: Theme[], opts: BuildOptions = {}): BuildResult {
   const now = opts.now ?? Date.now();
-  const read = articles.filter((a) => a.status === "read" && a.vector && a.vector.length > 0);
+  // 使うのは、指定したモデルで作った（次元のそろった）ベクトルだけ
+  const usable = (a: Article) =>
+    isValidVector(a.vector, a.vectorModel) && (opts.model === undefined || a.vectorModel === opts.model);
+  const withVec = articles.filter(usable);
+  const dim = withVec[0]?.vector?.length ?? 0;
+  const ok = (a: Article) => usable(a) && a.vector?.length === dim;
+  const read = articles.filter((a) => a.status === "read" && ok(a));
   const assignments = new Map<string, string>();
   if (read.length === 0) return { themes: [], assignments, discoveries: [] };
 
@@ -98,8 +107,8 @@ export function buildThemes(articles: Article[], previous: Theme[], opts: BuildO
   // 候補（まだ読んでいない記事）は、いちばん近いテーマに置く
   const centroids = themes.map((t) => t.centroid);
   for (const a of articles) {
-    if (a.status === "read" || !a.vector || a.vector.length === 0) continue;
-    const { index } = nearest(a.vector, centroids);
+    if (a.status === "read" || !ok(a)) continue;
+    const { index } = nearest(a.vector as number[], centroids);
     assignments.set(a.id, themes[index].id);
   }
   // 新大陸を先に、大きい島から

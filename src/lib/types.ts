@@ -58,7 +58,7 @@ export interface Discovery {
 export interface Settings {
   /** 記録を有効にするか */
   enabled: boolean;
-  /** 記録してよいホスト（サブドメインも含む） */
+  /** 記録してよいホスト（完全一致。サブドメインは別のサイトとして扱う） */
   sites: string[];
   /** 「読んだ」とみなす滞在秒数 */
   minDwellSec: number;
