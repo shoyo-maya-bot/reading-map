@@ -1,4 +1,4 @@
-import { islandPath, layoutIslands } from "../lib/layout";
+import { type AvoidRect, islandPath, layoutIslands } from "../lib/layout";
 import { levelFor, levelTitle } from "../lib/level";
 import type { Theme } from "../lib/types";
 import { safeHue } from "../lib/validate";
@@ -10,6 +10,21 @@ export function chartSize(viewportWidth: number): { W: number; H: number } {
 }
 const RECENT = 7 * 24 * 60 * 60 * 1000;
 
+/**
+ * 地図と航海日誌が、画面の上で実際に何 px の幅で表示されるか（style.css の並べ方に合わせた見積もり）。
+ * 幅 900px 以下は 1 列（地図は画面の幅いっぱい、航海日誌は左右 16px の余白）、それより広いと右に 360px の詳細欄。
+ */
+export function shownWidths(viewportWidth: number): { chart: number; log: number } {
+  if (viewportWidth <= 900) return { chart: viewportWidth, log: Math.max(200, viewportWidth - 32) };
+  return { chart: viewportWidth - 360, log: Math.min(760, viewportWidth - 360 - 56) };
+}
+
+/** 島の名前と「Lv・本数」の字の大きさ（地図の座標の単位）。縮んで表示されても、画面の上で小さくなりすぎないようにする */
+export function labelSizes(scale: number): { name: number; meta: number } {
+  const k = scale > 0 && Number.isFinite(scale) ? scale : 1;
+  return { name: Math.max(19, 14 / k), meta: Math.max(12.5, 12 / k) };
+}
+
 export interface ChartOptions {
   width: number;
   height: number;
@@ -17,11 +32,19 @@ export interface ChartOptions {
   selectedId: string | null;
   now: number;
   onSelect: (id: string) => void;
+  /** 画面の上の 1px あたりの、地図の座標の大きさ（表示の幅 / width）。字の大きさの調整に使う */
+  scale?: number;
 }
 
 /** テーマを島として描いた海図（SVG） */
 export function renderChart(opts: ChartOptions): SVGSVGElement {
   const { themes, selectedId, now, onSelect, width: W, height: H } = opts;
+  const size = labelSizes(opts.scale ?? 1);
+  const labelHeight = size.name + 3 + size.meta * 1.5 + 4;
+  const cx = W - 56;
+  const cy = H - 60;
+  // 方位記号（円と「N」）のまわりには島も名前も置かない
+  const compassBox: AvoidRect = { x0: cx - 44, y0: cy - 62, x1: W, y1: H };
   const svg = s("svg", {
     viewBox: `0 0 ${W} ${H}`,
     class: "chart",
@@ -45,7 +68,7 @@ export function renderChart(opts: ChartOptions): SVGSVGElement {
   for (let x = 80; x < W; x += 120) grid.append(s("line", { x1: x, y1: 0, x2: x, y2: H }));
   for (let y = 75; y < H; y += 120) grid.append(s("line", { x1: 0, y1: y, x2: W, y2: y }));
   svg.append(grid);
-  svg.append(compass(W - 56, H - 60));
+  svg.append(compass(cx, cy));
 
   if (themes.length === 0) {
     svg.append(
@@ -64,10 +87,11 @@ export function renderChart(opts: ChartOptions): SVGSVGElement {
       id: t.id,
       centroid: t.centroid,
       count: t.memberIds.length,
-      labelWidth: textWidth(t.name, 19),
+      labelWidth: textWidth(t.name, size.name),
     })),
     W,
     H,
+    { labelHeight, avoid: [compassBox] },
   );
   // 等深線（島のまわりの浅瀬）を先に描いて、島を上に重ねる
   const shoals = s("g", { class: "shoals", "aria-hidden": "true" });
@@ -118,15 +142,28 @@ export function renderChart(opts: ChartOptions): SVGSVGElement {
         ),
       );
     }
-    const labelY = p.y + p.r + 22;
+    const labelY = p.y + p.r + size.name + 3;
     // 名前が地図の端からはみ出さないように、文字の幅を見積もって寄せる
-    const half = textWidth(t.name, 19) / 2 + 10;
+    const half = textWidth(t.name, size.name) / 2 + 10;
     const lx = Math.min(W - half, Math.max(half, p.x));
-    g.append(s("text", { x: lx, y: labelY, class: "island-name", "text-anchor": "middle" }, t.name));
+    const fs = (n: number) => n.toFixed(1);
     g.append(
       s(
         "text",
-        { x: lx, y: labelY + 19, class: "island-meta", "text-anchor": "middle" },
+        { x: lx, y: labelY, class: "island-name", "text-anchor": "middle", "font-size": fs(size.name) },
+        t.name,
+      ),
+    );
+    g.append(
+      s(
+        "text",
+        {
+          x: lx,
+          y: labelY + size.meta * 1.5,
+          class: "island-meta",
+          "text-anchor": "middle",
+          "font-size": fs(size.meta),
+        },
         `Lv.${level} ${levelTitle(level)}　${count} 本`,
       ),
     );

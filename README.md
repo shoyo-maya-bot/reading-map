@@ -19,7 +19,7 @@
 
 - **埋め込みモデルは読み込みません。** 記事のベクトルは、拡張と同じモデル（multilingual-e5-small、同じ版）で手元で前もって作り（`npm run demo:vectors`）、ページに同梱しています。島づくり（k-means と k の自動選択）・島の名前・レベル・新大陸の判定は、モデルを使わない TypeScript のコードなので、拡張と同じコードがページの中でそのまま動きます。
 - **外部への通信はしません。** ページの CSP は `default-src 'none'`・`connect-src 'none'` です。記録はメモリの上だけにあり、ページを閉じると消えます。架空の記事のリンクは開かず、「リンク先はありません」と知らせます。
-- サイトの許可・履歴の取り込み・JSON の読み込みは、お試し版では使えません。
+- サイトの許可・記録のしかた・履歴の取り込み・JSON の読み込みは、お試し版では使えません（設定の画面でも押せない表示にし、理由を添えています）。「すべて削除する」の代わりに「開いたときの地図に戻す」があります。
 
 | 1 週ずつ進めると「新大陸発見」 | スマートフォンの幅（390px） |
 | --- | --- |
@@ -125,7 +125,7 @@ npm run e2e:demo     # お試しページ（先に build:demo）を /reading-map
 npm run screenshot:demo # 同じ確認をして、docs/demo*.png を撮る
 ```
 
-お試しページの確認は普通のページを開くだけなので、`CHROME_PATH` は通常版の Chrome でもかまいません（CI では GitHub のランナーに入っている Chrome で回します）。
+お試しページの確認は普通のページを開くだけなので、`CHROME_PATH` は通常版の Chrome でもかまいません（CI では版を固定した Chrome for Testing を `browser-actions/setup-chrome` で入れて回します）。
 
 ### Chrome ウェブストアに出す場合の手順メモ
 
@@ -183,7 +183,7 @@ flowchart LR
 | 海図・島ごとの記事一覧・航海日誌・次に読む記事・検索語の提案 | できている |
 | レベル・新大陸発見の演出・レベルアップの知らせ | できている |
 | 書き出し・読み込み・すべて削除・履歴からの取り込み | できている |
-| 単体テスト（124 件。記録してよいかの判断・ページからの取り出し・細工した JSON の読み込み・お試しページの部品と架空データの形を含む）・CI（lint・テスト・ビルド・zip・お試しページのビルドと確認） | できている |
+| 単体テスト（128 件。記録してよいかの判断・ページからの取り出し・細工した JSON の読み込み・お試しページの部品と架空データの形を含む）・CI（lint・テスト・ビルド・zip・お試しページのビルドと確認） | できている |
 | お試しページ（拡張なしで動く・GitHub Pages への公開のワークフロー） | できている（公開には Pages の設定が必要。下の「お試しページを公開する」） |
 | 通しの確認（`npm run e2e`）を CI で回す | まだ（モデルが大きいため手元のみ） |
 | Chrome ウェブストアへの公開 | まだ |
@@ -207,15 +207,15 @@ flowchart LR
 ## お試しページを公開する（GitHub Pages）
 
 1. リポジトリの **Settings → Pages → Build and deployment → Source** を **GitHub Actions** にする
-2. main に push する（または Actions の「お試しページ（GitHub Pages）」を手で動かす）と、`.github/workflows/pages.yml` がお試しページをビルドして公開する
+2. main に push する（または Actions の「お試しページ（GitHub Pages）」を手で動かす）と、`.github/workflows/pages.yml` がテストとお試しページの確認（`e2e:demo`）を通してから、お試しページを公開する
 3. 公開先は https://shoyo-maya-bot.github.io/reading-map/
 
 ## AI の使い方の記録
 
 - 設計・コード・テスト・デモの架空データ・README は Claude Code（Anthropic）で作成しました。別のエージェントがレビューする前提です。
 - 人（作成時のエージェントを含む）が確かめたこと:
-  - `npm run lint`・`npm run typecheck`・`npm test`（124 件）・`npm run build`・`npm run zip`・`npm run build:demo` が通ること
-  - お試しページを `/reading-map/` の下に置いて Chromium で開き、エラー・CSP の違反・外への通信がないこと、島が描かれること、1 週ずつ進めて新大陸発見が出て最後に最初と同じ地図になること、幅 390px ではみ出さないこと（`npm run e2e:demo`）
+  - `npm run lint`・`npm run typecheck`・`npm test`（128 件）・`npm run build`・`npm run zip`・`npm run build:demo` が通ること
+  - お試しページを `/reading-map/` の下に置いて Chromium で開き、エラー・CSP の違反・外への通信がないこと、島が描かれること、1 週ずつ進めて新大陸発見が出て最後に最初と同じ地図になること、キーボードで進めてもフォーカスが進めるボタンに残ること、方位記号に島の名前が重ならないこと、設定の画面がお試し版の実態どおりであること、幅 390px ではみ出さず地図の字が 12px 以上あること（`npm run e2e:demo`）
   - お試しページに同梱したベクトルが、本物のモデルで作り直したものと一致すること（`npm run demo:vectors` で作り直して差分がないこと）
   - ビルドした拡張を Chrome for Testing に読み込み、架空の記事ページを開いて記録 → 本物のモデルで埋め込み → 島ができるまで（`npm run e2e`。モデル同梱と Hugging Face からの取得の両方）
   - 同じ `npm run e2e` で、記録をオフにしたあと開いたままのタブの滞在が足されないこと、CSP で外部への画像・CSS・fetch が止まること、壊れた島や細工した JSON を読み込んでも画面が開けて外部へ通信しないこと

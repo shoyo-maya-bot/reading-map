@@ -246,9 +246,9 @@ a:hover {
   stroke: var(--seal);
   stroke-width: 3;
 }
+/* 字の大きさは chart.ts が属性で決める（狭い画面で小さくなりすぎないように） */
 .island-name {
   font-family: var(--serif);
-  font-size: 19px;
   font-weight: 600;
   fill: var(--ink);
   paint-order: stroke;
@@ -261,7 +261,6 @@ a:hover {
   text-decoration: underline;
 }
 .island-meta {
-  font-size: 12.5px;
   fill: var(--ink-soft);
   paint-order: stroke;
   stroke: var(--sea);
@@ -477,8 +476,8 @@ a:hover {
   max-width: 760px;
   height: auto;
 }
+/* 字の大きさは weeklyChart.ts が属性で決める */
 .weekly .tick {
-  font-size: 11px;
   fill: var(--ink-soft);
   font-variant-numeric: tabular-nums;
 }
@@ -632,9 +631,18 @@ input[type="checkbox"] {
 .btn:hover {
   border-color: var(--ink);
 }
-.btn:disabled {
+.btn:disabled,
+.btn[aria-disabled="true"] {
   opacity: 0.5;
   cursor: not-allowed;
+}
+.row.is-locked {
+  color: var(--ink-soft);
+}
+.locked {
+  margin: 4px 0 10px;
+  font-size: 13px;
+  color: var(--seal);
 }
 .btn.primary {
   background: var(--ink);
@@ -810,6 +818,10 @@ input[type="checkbox"] {
   .status {
     margin-left: 0;
     flex-basis: 100%;
+  }
+  /* 知らせがないときは、狭い画面で空の行を取らない */
+  .status:empty {
+    display: none;
   }
   .layout {
     grid-template-columns: minmax(0, 1fr);

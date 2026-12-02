@@ -42,7 +42,7 @@ export class Voyage {
    * @param sites 設定の「記録するサイト」
    */
   constructor(
-    private store: Store,
+    readonly store: Store,
     articles: Article[],
     readonly now: number,
     private sites: string[],

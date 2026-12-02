@@ -91,6 +91,32 @@ async function settle(page) {
   return (await page.locator("dialog.discovery[open]").count()) > 0;
 }
 
+/** 方位記号の「N」と円に重なっている島の名前・本数の文字 */
+const compassOverlaps = (page) =>
+  page.evaluate(() => {
+    const boxes = [...document.querySelectorAll(".chart .compass circle, .chart .compass-n")].map((el) =>
+      el.getBoundingClientRect(),
+    );
+    const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    return [...document.querySelectorAll(".chart .island-name, .chart .island-meta")]
+      .filter((t) => boxes.some((c) => hit(t.getBoundingClientRect(), c)))
+      .map((t) => t.textContent);
+  });
+
+/** SVG の文字の、画面の上での大きさ（px）のうち、いちばん小さいもの */
+const smallestText = (page, selector) =>
+  page.evaluate((sel) => {
+    let min = Number.POSITIVE_INFINITY;
+    for (const t of document.querySelectorAll(sel)) {
+      const svg = t.ownerSVGElement;
+      const vb = svg?.viewBox.baseVal;
+      if (!svg || !vb?.width) continue;
+      const px = Number.parseFloat(getComputedStyle(t).fontSize) * (svg.getBoundingClientRect().width / vb.width);
+      min = Math.min(min, px);
+    }
+    return Math.round(min * 10) / 10;
+  }, selector);
+
 try {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 940 },
@@ -114,6 +140,8 @@ try {
     (await band.locator("a").getAttribute("href")) === "https://github.com/shoyo-maya-bot/reading-map",
     "帯にリポジトリへのリンクがある",
   );
+  const linkBox = await band.locator("a").boundingBox();
+  check((linkBox?.height ?? 0) >= 24, `帯のリンクは押せる高さが 24px 以上（${linkBox?.height}px）`);
   const islands = await page.locator(".chart .island").count();
   check(islands >= 4, `島が描かれる（${islands} つ）`);
   const firstNames = await page.locator(".chart .island-name").allTextContents();
@@ -148,6 +176,8 @@ try {
     }
     const label = await page.locator(".voyage-label").textContent();
     check(label?.startsWith(`第 ${week} 週`) ?? false, `航海が第 ${week} 週に進む（${label}）`);
+    const hits = await compassOverlaps(page);
+    if (hits.length > 0) check(false, `第 ${week} 週: 方位記号に島の文字が重なる（${hits.join("、")}）`);
     if (week === 1) check((await page.locator(".chart .island").count()) >= 1, "第 1 週で最初の島ができる");
     if (week < 8) await page.getByRole("button", { name: `第 ${week + 1} 週へ進む` }).click();
   }
@@ -158,9 +188,32 @@ try {
     "最後の週まで進むと、最初に開いたときと同じ島になる",
   );
   check((await page.locator(".island .flag").count()) >= 1, "最近見つけた島に旗が立つ");
+  check(!failures.some((f) => f.includes("方位記号")), "どの週も、方位記号に島の名前・本数が重ならない");
 
-  // 3) 「最後の週まで進める」でも同じ地図になる
-  await page.getByRole("button", { name: "最初から航海する" }).click();
+  // 2b) キーボードで進める: Enter で進めても、知らせを Esc で閉じても、フォーカスは進めるボタンに残る
+  const focused = () => page.evaluate(() => document.activeElement?.getAttribute("data-action") ?? "");
+  await page.getByRole("button", { name: "最初から航海する" }).focus();
+  await page.keyboard.press("Enter");
+  if (await settle(page)) await page.keyboard.press("Escape");
+  await page.locator(".voyage button:not([disabled])").first().waitFor({ timeout: 15_000 });
+  check(
+    (await focused()) === "next",
+    "「最初から航海する」を Enter で押したあと、フォーカスは次の週へ進むボタンにある",
+  );
+  let sawDialog = false;
+  for (let i = 0; i < 2; i++) {
+    await page.keyboard.press("Enter");
+    if (await settle(page)) {
+      sawDialog = true;
+      await page.keyboard.press("Escape");
+    }
+    await page.locator(".voyage button:not([disabled])").first().waitFor({ timeout: 15_000 });
+    check((await focused()) === "next", `Enter で週を進めても、フォーカスが進めるボタンに残る（${i + 2} 週目）`);
+  }
+  check(sawDialog, "キーボードで進める途中で、新大陸発見の知らせを Esc で閉じた");
+
+  // 3) 「最後の週まで進める」でも同じ地図になる（いまは途中の週なので「最初から」で戻す）
+  await page.locator('.voyage [data-action="restart"]').first().click();
   if (await settle(page)) await page.locator("dialog.discovery").getByRole("button", { name: "閉じる" }).click();
   await page.getByRole("button", { name: "最後の週まで進める" }).click();
   if (await settle(page)) await page.locator("dialog.discovery").getByRole("button", { name: "島を見に行く" }).click();
@@ -187,7 +240,45 @@ try {
     await page.getByRole("button", { name: "履歴から取り込む" }).isDisabled(),
     "お試し版では履歴の取り込みを押せない",
   );
+  const settingsText = (await page.locator("main.settings").textContent()) ?? "";
+  check(
+    settingsText.includes("メモリの上にだけ") &&
+      !settingsText.includes("記録はこの端末のブラウザの中（IndexedDB）にだけ"),
+    "設定の「データ」の説明が、お試し版の実態（メモリの上だけ）になっている",
+  );
+  check(
+    settingsText.includes("ブラウザの許可は求めません"),
+    "設定の「記録するサイト」の説明が、お試し版の実態（許可を求めない）になっている",
+  );
+  check(
+    (await page.getByRole("switch", { name: "記録する" }).isDisabled()) &&
+      (await page.locator('input[type="number"]').isDisabled()),
+    "お試し版では「記録のしかた」を押せない（見た目も無効）",
+  );
+  check(
+    (await page.locator('label.btn[aria-disabled="true"]', { hasText: "JSON から読み込む" }).count()) === 1,
+    "「JSON から読み込む」は見た目も無効",
+  );
+  check((await page.locator("p.locked").count()) >= 3, "押せない操作に理由が添えてある");
+  check(
+    (await page.getByRole("button", { name: "すべて削除する" }).count()) === 0,
+    "お試し版では「すべて削除する」を出さない",
+  );
+  // 第 1 週にしてから「開いたときの地図に戻す」を押すと、航海の表示と地図が開いたときに戻る
   await page.getByRole("tab", { name: "地図" }).click();
+  await page.locator('.voyage [data-action="restart"]').first().click();
+  if (await settle(page)) await page.keyboard.press("Escape");
+  await page.locator(".voyage button:not([disabled])").first().waitFor({ timeout: 15_000 });
+  await page.getByRole("tab", { name: "設定とデータ" }).click();
+  await page.getByRole("button", { name: "開いたときの地図に戻す" }).click();
+  await page.getByRole("tab", { name: "地図" }).click();
+  const resetLabel = (await page.locator(".voyage-label").textContent()) ?? "";
+  const resetNames = await page.locator(".chart .island-name").allTextContents();
+  check(
+    resetLabel.startsWith("第 8 週") &&
+      JSON.stringify([...resetNames].sort()) === JSON.stringify([...firstNames].sort()),
+    `「開いたときの地図に戻す」で、航海の表示と地図がそろって開いたときに戻る（${resetLabel}）`,
+  );
 
   check(log.errors.length === 0, `エラー・CSP の違反が出ない${log.errors.length ? `:\n${log.errors.join("\n")}` : ""}`);
   check(
@@ -210,6 +301,17 @@ try {
       .map((el) => el.className),
   );
   check(wide.length === 0, `幅 390px で帯・地図・詳細がはみ出さない${wide.length ? `: ${wide.join(", ")}` : ""}`);
+  const meta = await smallestText(phone, ".chart .island-meta");
+  const name = await smallestText(phone, ".chart .island-name");
+  const tick = await smallestText(phone, ".weekly .tick");
+  check(meta >= 11.5 && name >= 13, `幅 390px で島の名前（${name}px）と本数（${meta}px）の字が小さすぎない`);
+  check(tick >= 11, `幅 390px で航海日誌の目盛りの字が小さすぎない（${tick}px）`);
+  const gap = await phone.evaluate(() => {
+    const top = document.querySelector(".top")?.getBoundingClientRect();
+    const tabs = document.querySelector(".tabs")?.getBoundingClientRect();
+    return top && tabs ? Math.round(top.bottom - tabs.bottom) : 999;
+  });
+  check(gap <= 16, `幅 390px で見出しのタブの下に大きな空白がない（${gap}px）`);
   if (SHOT) await phone.screenshot({ path: join(docs, "demo-mobile.png") });
   check(phoneLog.errors.length === 0 && phoneLog.outside.length === 0, "幅 390px でもエラーや外への通信がない");
 

@@ -30,6 +30,11 @@
   letter-spacing: 0.08em;
 }
 .trial-link {
+  /* 押せる大きさを 28px 以上にする（文字の行の高さだけでは 22px ほど） */
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 2px 0;
   font-weight: 600;
   white-space: nowrap;
 }

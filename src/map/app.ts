@@ -9,7 +9,7 @@ import { DEFAULT_SETTINGS, isArticleLikeUrl, normalizeHost } from "../lib/sites"
 import type { Article, Discovery, Settings, Theme } from "../lib/types";
 import { isValidVector, LIMITS, safeHue } from "../lib/validate";
 import { weeklyTrend } from "../lib/weekly";
-import { chartSize, renderChart } from "./chart";
+import { chartSize, renderChart, shownWidths } from "./chart";
 import { showDiscoveries } from "./discovery";
 import { formatDate, h } from "./dom";
 import type { Platform } from "./platform";
@@ -31,10 +31,23 @@ export interface AppHost {
   clock?(): number;
   /** 地図と設定の画面の上に出す帯 */
   banners?(): HTMLElement[];
-  /** 設定の「埋め込みモデル」の説明（未指定なら拡張の説明） */
-  modelNote?: string;
+  /** 設定画面の文言と操作の差し替え（お試し版。未指定なら拡張のまま） */
+  settings?: SettingsOverrides;
   /** 最初の描画が終わったら一度だけ呼ぶ（お試しページの操作をつなぐ） */
   ready?(api: AppApi): void;
+}
+
+export interface SettingsOverrides {
+  /** 「記録するサイト」の説明 */
+  siteHelp?: string;
+  /** 「データ」の説明 */
+  dataHint?: string;
+  /** 「埋め込みモデル」の説明 */
+  modelNote?: string;
+  /** 指定すると、記録のしかた・履歴の取り込み・JSON の読み込みを押せなくし、この理由を添える */
+  lockedReason?: string;
+  /** 「すべて削除する」の代わりに出す操作。run のあと、画面は記録を読み直して描き直す */
+  reset?: { label: string; hint: string; done: string; run(): Promise<void> };
 }
 
 export interface AppApi {
@@ -297,9 +310,11 @@ function banners(): HTMLElement[] {
 function mapView(): HTMLElement {
   const selected = state.themes.find((t) => t.id === state.selectedId) ?? null;
   const { W, H } = chartSize(window.innerWidth);
+  const shown = shownWidths(viewportWidth());
   const chart = renderChart({
     width: W,
     height: H,
+    scale: shown.chart / W,
     themes: state.themes,
     selectedId: state.selectedId,
     now: state.now,
@@ -320,7 +335,7 @@ function mapView(): HTMLElement {
       { class: "log" },
       h("h2", {}, "航海日誌"),
       h("p", { class: "hint" }, "週ごとに、どの島の記事を読んだか。島を選ぶとその島だけ濃く表示します。"),
-      renderWeekly(buckets, state.themes, state.selectedId),
+      renderWeekly(buckets, state.themes, state.selectedId, shown.log),
       legend(),
     ),
   );
@@ -478,6 +493,11 @@ function themePanel(t: Theme): HTMLElement {
 
 function settingsView(): HTMLElement {
   const st = state.settings;
+  const ov = host.settings ?? {};
+  // お試し版などで押せない操作。見た目も無効にし、理由を添える
+  const locked = ov.lockedReason !== undefined;
+  const lockedNote = () => (locked ? h("p", { class: "locked" }, ov.lockedReason) : null);
+  const reset = ov.reset;
   const save = async (next: Partial<Settings>) => {
     state.settings = { ...state.settings, ...next };
     await state.store.setMeta("settings", state.settings);
@@ -523,7 +543,7 @@ function settingsView(): HTMLElement {
       h(
         "p",
         { id: "site-help", class: "hint" },
-        "ここにあるサイトの記事だけを記録します。追加するときに Chrome が読み取りの許可を求めます。",
+        ov.siteHelp ?? "ここにあるサイトの記事だけを記録します。追加するときに Chrome が読み取りの許可を求めます。",
       ),
       h(
         "ul",
@@ -576,19 +596,25 @@ function settingsView(): HTMLElement {
       "section",
       { class: "card" },
       h("h2", {}, "記録のしかた"),
-      toggle("記録する", st.enabled, (v) => save({ enabled: v })),
-      toggle("読んだページの中のリンクを「次に読む」候補として覚える", st.collectLinks, (v) =>
-        save({ collectLinks: v }),
+      lockedNote(),
+      toggle("記録する", st.enabled, (v) => save({ enabled: v }), locked),
+      toggle(
+        "読んだページの中のリンクを「次に読む」候補として覚える",
+        st.collectLinks,
+        (v) => save({ collectLinks: v }),
+        locked,
       ),
       h(
         "label",
-        { class: "row" },
+        { class: `row${locked ? " is-locked" : ""}` },
         h("span", {}, "「読んだ」とみなす滞在時間（秒）"),
         h("input", {
           type: "number",
           min: 0,
           max: 600,
           value: st.minDwellSec,
+          disabled: locked,
+          "aria-disabled": locked ? "true" : undefined,
           onchange: (e: Event) => save({ minDwellSec: Number((e.target as HTMLInputElement).value) }),
         }),
       ),
@@ -603,6 +629,7 @@ function settingsView(): HTMLElement {
         { class: "hint" },
         "Chrome の閲覧履歴のうち、上の「記録するサイト」の記事だけを取り込みます（直近 90 日）。履歴にはタイトルしかないので、見出しや本文は使いません。",
       ),
+      lockedNote(),
       h(
         "button",
         {
@@ -643,15 +670,16 @@ function settingsView(): HTMLElement {
       h(
         "p",
         { class: "hint" },
-        "記録はこの端末のブラウザの中（IndexedDB）にだけあります。外部に送ることはありません。",
+        ov.dataHint ?? "記録はこの端末のブラウザの中（IndexedDB）にだけあります。外部に送ることはありません。",
       ),
+      lockedNote(),
       h(
         "div",
         { class: "actions" },
         h("button", { class: "btn", onclick: doExport }, "JSON に書き出す"),
         h(
           "label",
-          { class: "btn" },
+          { class: "btn", "aria-disabled": DEMO ? "true" : undefined },
           "JSON から読み込む",
           h("input", {
             type: "file",
@@ -661,8 +689,11 @@ function settingsView(): HTMLElement {
             onchange: doImport,
           }),
         ),
-        h("button", { class: "btn danger", onclick: doDeleteAll }, "すべて削除する"),
+        reset
+          ? h("button", { class: "btn", onclick: () => doReset(reset) }, reset.label)
+          : h("button", { class: "btn danger", onclick: doDeleteAll }, "すべて削除する"),
       ),
+      reset ? h("p", { class: "hint" }, reset.hint) : null,
     ),
     h(
       "section",
@@ -671,22 +702,24 @@ function settingsView(): HTMLElement {
       h(
         "p",
         { class: "hint" },
-        host.modelNote ??
+        ov.modelNote ??
           "Xenova/multilingual-e5-small（約 135MB）をブラウザの中で動かします。初回だけ Hugging Face からモデルのファイルを取得し、以後はブラウザのキャッシュを使います。記事の内容はモデルの取得先にも送りません。",
       ),
     ),
   );
 }
 
-function toggle(label: string, value: boolean, onChange: (v: boolean) => void): HTMLElement {
+function toggle(label: string, value: boolean, onChange: (v: boolean) => void, disabled = false): HTMLElement {
   return h(
     "label",
-    { class: "row" },
+    { class: `row${disabled ? " is-locked" : ""}` },
     h("span", {}, label),
     h("input", {
       type: "checkbox",
       role: "switch",
       checked: value,
+      disabled,
+      "aria-disabled": disabled ? "true" : undefined,
       onchange: (e: Event) => onChange((e.target as HTMLInputElement).checked),
     }),
   );
@@ -725,6 +758,19 @@ async function doImport(e: Event) {
   }
 }
 
+/** お試し版の「すべて削除する」の代わり（記録を元の状態に戻す） */
+async function doReset(reset: NonNullable<SettingsOverrides["reset"]>) {
+  await safely("元に戻せませんでした", async () => {
+    await reset.run();
+    await reload();
+    state.now = clock();
+    state.selectedId = null;
+    selectLargest();
+    setStatus(reset.done);
+  });
+  render();
+}
+
 async function doDeleteAll() {
   const n = state.articles.length;
   if (!confirm(`記録した ${n} 本の記事と、島・設定をすべて削除します。元に戻せません。削除しますか？`)) return;
@@ -736,11 +782,23 @@ async function doDeleteAll() {
 }
 
 // 画面の向きが変わったら地図の形を合わせる
-let lastWide = chartSize(window.innerWidth).W;
+// 字の大きさも表示の幅で変わるので、幅が大きく変わったときにも描き直す
+function viewportWidth(): number {
+  return document.documentElement.clientWidth || window.innerWidth;
+}
+const layoutKey = () => {
+  const shown = shownWidths(viewportWidth());
+  return `${chartSize(window.innerWidth).W}:${Math.round(shown.chart / 40)}:${Math.round(shown.log / 40)}`;
+};
+let lastLayout = layoutKey();
+let resizeTimer: ReturnType<typeof setTimeout> | undefined;
 window.addEventListener("resize", () => {
-  const w = chartSize(window.innerWidth).W;
-  if (state && app && w !== lastWide) {
-    lastWide = w;
-    render();
-  }
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    const key = layoutKey();
+    if (state && app && key !== lastLayout) {
+      lastLayout = key;
+      render();
+    }
+  }, 120);
 });
