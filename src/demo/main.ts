@@ -27,17 +27,27 @@ startApp(
       embedder = PrecomputedEmbedder.fromArticles(demoArticles(0), vectors, (a) => pathOf(a.url));
       const store = new MemoryStore();
       voyage = new Voyage(store, demoArticles(now), now, DEMO_SITES);
-      await voyage.reset();
-      // 最初は 8 週ぶん読み終えた地図を見せる（途中の知らせは出さない）
-      await voyage.sailTo(WEEKS, embedder);
-      await store.setMeta("discoveries", []);
+      await openingMap();
       return store;
     },
     createEmbedder: () => embedder,
     clock: () => voyage.clock(),
     banners: () => [voyageBar()],
-    modelNote:
-      "お試し版ではモデルを読み込みません。架空の記事のベクトルは、拡張と同じモデル（Xenova/multilingual-e5-small）で前もって作り、このページに同梱しています。島づくり・名前付け・レベルは、拡張と同じコードがこのページの中で動きます。",
+    settings: {
+      siteHelp:
+        "お試し版には架空のサイトが入っています。追加・削除はこのページの中だけで、ブラウザの許可は求めません（本物の拡張では、追加するときに Chrome が読み取りの許可を求めます）。",
+      dataHint:
+        "お試し版の記録は、このページのメモリの上にだけあります。ページを閉じると消え、どこにも送りません（本物の拡張では、この端末のブラウザの中＝IndexedDB に保存します）。",
+      modelNote:
+        "お試し版ではモデルを読み込みません。架空の記事のベクトルは、拡張と同じモデル（Xenova/multilingual-e5-small）で前もって作り、このページに同梱しています。島づくり・名前付け・レベルは、拡張と同じコードがこのページの中で動きます。",
+      lockedReason: "お試し版は記事を記録しないので、ここは使えません（本物の拡張で使えます）。",
+      reset: {
+        label: "開いたときの地図に戻す",
+        hint: "お試し版では「すべて削除する」の代わりに、地図を開いたときの状態（8 週分を読み終えたところ）に戻します。",
+        done: "開いたときの地図に戻しました",
+        run: openingMap,
+      },
+    },
     ready: (a) => {
       api = a;
     },
@@ -45,9 +55,23 @@ startApp(
   document.getElementById("app") as HTMLElement,
 );
 
-/** 航海を 1 週進める・最初に戻すなどの操作。島づくりと知らせは画面（app.ts）の refresh に任せる */
-async function act(step: () => Promise<void>) {
+/** 開いたときの地図: 8 週ぶん読み終えたところ（途中の知らせは出さない） */
+async function openingMap() {
+  await voyage.reset();
+  await voyage.sailTo(WEEKS, embedder);
+  await voyage.store.setMeta("discoveries", []);
+}
+
+type Action = "next" | "to-end" | "restart";
+
+/**
+ * 航海を 1 週進める・最初に戻すなどの操作。島づくりと知らせは画面（app.ts）の refresh に任せる。
+ * 操作のあとは帯を作り直すので、押したボタンにフォーカスがあったら、作り直した帯の同じ役割のボタンへ戻す
+ * （新大陸発見の知らせを閉じたときも、この後始末を通る）。
+ */
+async function act(action: Action, step: () => Promise<void>) {
   if (!api || voyage.busy) return;
+  const hadFocus = Boolean(document.activeElement?.closest(".voyage"));
   voyage.busy = true;
   for (const b of document.querySelectorAll<HTMLButtonElement>(".voyage button")) b.disabled = true;
   try {
@@ -56,20 +80,27 @@ async function act(step: () => Promise<void>) {
   } finally {
     voyage.busy = false;
     api.render();
+    if (hadFocus) focusAction(action);
   }
 }
 
-const nextWeek = () => act(() => voyage.addNextWeek().then(() => undefined));
+/** 同じ役割のボタンがあればそこへ、なければ（最後の週を過ぎた・最初に戻したなど）いちばん先に押すボタンへ */
+function focusAction(action: Action) {
+  const same = action === "restart" ? null : document.querySelector<HTMLElement>(`.voyage [data-action="${action}"]`);
+  (same ?? document.querySelector<HTMLElement>(".voyage .btn.primary"))?.focus();
+}
+
+const nextWeek = () => act("next", () => voyage.addNextWeek().then(() => undefined));
 
 const restart = () =>
-  act(async () => {
+  act("restart", async () => {
     await voyage.reset();
     api?.select(null);
     await voyage.addNextWeek();
   });
 
 const toEnd = () =>
-  act(async () => {
+  act("to-end", async () => {
     await voyage.sailTo(WEEKS - 1, embedder);
     // 最後の週の知らせだけを見せる
     await api?.store.setMeta("discoveries", []);
@@ -106,10 +137,22 @@ function voyageBar(): HTMLElement {
       "div",
       { class: "voyage-actions" },
       voyage.done
-        ? h("button", { class: "btn primary", disabled: busy, onclick: restart }, "最初から航海する")
-        : h("button", { class: "btn primary", disabled: busy, onclick: nextWeek }, `第 ${w + 1} 週へ進む`),
-      voyage.done ? null : h("button", { class: "btn", disabled: busy, onclick: toEnd }, "最後の週まで進める"),
-      voyage.done || w === 0 ? null : h("button", { class: "btn quiet", disabled: busy, onclick: restart }, "最初から"),
+        ? h(
+            "button",
+            { class: "btn primary", "data-action": "restart", disabled: busy, onclick: restart },
+            "最初から航海する",
+          )
+        : h(
+            "button",
+            { class: "btn primary", "data-action": "next", disabled: busy, onclick: nextWeek },
+            `第 ${w + 1} 週へ進む`,
+          ),
+      voyage.done
+        ? null
+        : h("button", { class: "btn", "data-action": "to-end", disabled: busy, onclick: toEnd }, "最後の週まで進める"),
+      voyage.done || w === 0
+        ? null
+        : h("button", { class: "btn quiet", "data-action": "restart", disabled: busy, onclick: restart }, "最初から"),
     ),
     h("p", { class: "voyage-hint" }, hint),
   );

@@ -12,7 +12,7 @@ import { embedPending, rebuild } from "../src/lib/pipeline";
 import type { Discovery, Theme } from "../src/lib/types";
 import { isValidVector } from "../src/lib/validate";
 import { chromePlatform } from "../src/map/platform";
-import { DEMO_CSP } from "../vite.demo.config";
+import { DEMO_CSP, findDisallowedUrls } from "../vite.demo.config";
 import { NOW } from "./helpers";
 
 /**
@@ -225,6 +225,27 @@ describe("お試しの航海（1 週ずつ記事を足して島を作り直す�
     expect(await store.allArticles()).toEqual([]);
     expect(await store.getMeta("themes")).toBeUndefined();
     expect((await store.getMeta<{ sites: string[] }>("settings"))?.sites).toEqual(DEMO_SITES);
+  });
+});
+
+describe("お試しページのビルドの検査（vite.demo.config.ts）", () => {
+  it("許可した URL（リポジトリ・例示用ドメイン・SVG の名前空間・サイト内検索のリンク）だけを通す", () => {
+    const ok = [
+      "https://github.com/shoyo-maya-bot/reading-map",
+      "https://notes.example.com/articles/x",
+      "http://www.w3.org/2000/svg",
+      "https://zenn.dev/search?q=${n}",
+      "https://${n.path}",
+    ];
+    expect(findDisallowedUrls(ok.map((u) => `"${u}"`).join(";"))).toEqual([]);
+    const ng = [
+      "https://huggingface.co/Xenova/model",
+      "https://cdn.example-cdn.net/lib.js",
+      "https://github.com/someone/else",
+      "https://zenn.dev/api/articles",
+      "http://example.com.evil.org/",
+    ];
+    expect(findDisallowedUrls(ng.map((u) => `"${u}"`).join(";"))).toEqual(ng);
   });
 });
 

@@ -28,7 +28,7 @@ npm run lint && npm run typecheck && npm test && npm run build && npm run build:
 CHROME_PATH=/path/to/chrome npm run e2e:demo   # お試しページを本物のブラウザで開いて確かめる
 ```
 
-CI（`.github/workflows/ci.yml`）は Ubuntu と Windows で `npm ci --ignore-scripts`・lint・テスト・ビルド・zip・お試しページのビルドを回し、Ubuntu ではお試しページの確認（`e2e:demo`）も回す。
+CI（`.github/workflows/ci.yml`）は Ubuntu と Windows で `npm ci --ignore-scripts`・lint・テスト・ビルド・zip・お試しページのビルドを回し、Ubuntu ではお試しページの確認（`e2e:demo`。Chrome は `browser-actions/setup-chrome` で版を固定して入れる）も回す。`pages.yml` も公開の前に `npm test` と `e2e:demo` を通す。
 
 ## やってはいけないこと
 

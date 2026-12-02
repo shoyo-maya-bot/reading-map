@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { islandPath, islandRadius, layoutIslands } from "../src/lib/layout";
+import { islandBox, islandPath, islandRadius, layoutIslands } from "../src/lib/layout";
 import { pca2d } from "../src/lib/projection";
+import { labelSizes, shownWidths } from "../src/map/chart";
 
 describe("layout", () => {
   const items = Array.from({ length: 7 }, (_, i) => ({
@@ -32,6 +33,37 @@ describe("layout", () => {
     expect(islandPath(10, 10, 5, "x")).toBe(islandPath(10, 10, 5, "x"));
     expect(islandPath(10, 10, 5, "x")).not.toBe(islandPath(10, 10, 5, "y"));
     expect(islandPath(10, 10, 5, "x")).toMatch(/^M.*Z$/);
+  });
+
+  it("右下の方位記号の場所には、島も名前も置かない", () => {
+    // 右下に寄りたがる島ばかりにして、押し出しが効くかを見る
+    const crowd = items.map((it, i) => ({ ...it, centroid: [1, 1, i * 0.01, 0] }));
+    const avoid = { x0: 960 - 100, y0: 600 - 122, x1: 960, y1: 600 };
+    const places = layoutIslands(crowd, 960, 600, { labelHeight: 45, avoid: [avoid] });
+    for (const p of places) {
+      const b = islandBox(p, Math.max(p.r, 60), 45);
+      const overlap = b.x1 > avoid.x0 && b.x0 < avoid.x1 && b.y1 > avoid.y0 && b.y0 < avoid.y1;
+      expect(overlap, p.id).toBe(false);
+    }
+  });
+
+  it("名前の行を高くすると、そのぶん島を上に置く", () => {
+    for (const p of layoutIslands(items, 960, 600, { labelHeight: 70 })) {
+      expect(p.y + p.r + 70).toBeLessThanOrEqual(600);
+    }
+  });
+
+  it("狭い画面で縮んで表示されても、島の名前と本数の字は画面の上で 12px 以上", () => {
+    for (const vw of [320, 390, 700, 901, 1000, 1440]) {
+      const W = vw < 700 ? 560 : 960;
+      const scale = shownWidths(vw).chart / W;
+      const size = labelSizes(scale);
+      expect(size.meta * scale, `${vw}px`).toBeGreaterThanOrEqual(12 - 1e-9);
+      expect(size.name * scale, `${vw}px`).toBeGreaterThanOrEqual(14 - 1e-9);
+      expect(size.name).toBeGreaterThan(size.meta);
+    }
+    // 広い画面では元の大きさのまま
+    expect(labelSizes(1.2)).toEqual({ name: 19, meta: 12.5 });
   });
 
   it("読んだ記事が多い島ほど大きい", () => {
