@@ -12,20 +12,23 @@
 - `src/lib/validate.ts` … 読み込む JSON・保存済みの島・ベクトルの検査と上限
 - `src/extract.ts` … 差し込む関数。**関数の中身だけがページに送られるので、外の変数・import を使ってはいけない**
 - `src/lib/` … 画面に依存しない処理。テストはここを対象にする
-  - `embedder.ts`（transformers.js / テスト用の HashEmbedder）、`kmeans.ts`、`themes.ts`（島づくりと前回との対応づけ）、`naming.ts` + `tokenize.ts`（島の名前）、`pipeline.ts`、`db.ts`、`capture.ts`、`recommend.ts`、`weekly.ts`、`level.ts`、`layout.ts`、`sites.ts`、`exportImport.ts`
-- `src/map/` … 学習マップの画面（`map.html` が入口）
-- `src/demo/` … 架空の記事（`articles.json`）と本物のモデルで作ったベクトル（`vectors.json`）。`?demo=1` で使う
-- `scripts/` … スクリーンショット、通しの確認（e2e）、モデル取得、zip、アイコン
+  - `embedder.ts`（Embedder の形・モデルの版・テスト用の HashEmbedder）、`transformersEmbedder.ts`（transformers.js と ONNX Runtime に頼る部分。拡張だけが読み込む）、`kmeans.ts`、`themes.ts`（島づくりと前回との対応づけ）、`naming.ts` + `tokenize.ts`（島の名前）、`pipeline.ts`、`db.ts`、`capture.ts`、`recommend.ts`、`weekly.ts`、`level.ts`、`layout.ts`、`sites.ts`、`exportImport.ts`
+- `src/map/` … 学習マップの画面（`map.html` が入口）。本体は `app.ts`（`AppHost` で差し替え口を受け取る）、`chrome.*` に頼る部分は `platform.ts` の `Platform`、拡張の入口は `main.ts`
+- `src/demo/` … 架空の記事（`articles.json`）と本物のモデルで作ったベクトル（`vectors.json`）。拡張の `?demo=1` と、お試しページで使う
+  - お試しページ: `index.html`・`main.ts`（入口）、`platform.ts`（chrome.* を使わない Platform）、`precomputed.ts`（前もって作ったベクトルを引く Embedder）、`voyage.ts`（8 週間を 1 週ずつ進める）、`demo.css`
+  - ビルドは `vite.demo.config.ts`（`dist-demo/`）。GitHub Pages へは `.github/workflows/pages.yml` が出す
+- `scripts/` … スクリーンショット、通しの確認（拡張は `e2e.mjs`、お試しページは `demo-e2e.mjs`）、モデル取得、zip、アイコン
 - `tests/` … Vitest。`tests/helpers.ts` に架空の記事と偽の埋め込み
 
 ## 確認コマンド
 
 ```bash
 npm ci
-npm run lint && npm run typecheck && npm test && npm run build
+npm run lint && npm run typecheck && npm test && npm run build && npm run build:demo
+CHROME_PATH=/path/to/chrome npm run e2e:demo   # お試しページを本物のブラウザで開いて確かめる
 ```
 
-CI（`.github/workflows/ci.yml`）は Ubuntu と Windows で `npm ci --ignore-scripts`・lint・テスト・ビルド・zip を回す。
+CI（`.github/workflows/ci.yml`）は Ubuntu と Windows で `npm ci --ignore-scripts`・lint・テスト・ビルド・zip・お試しページのビルドを回し、Ubuntu ではお試しページの確認（`e2e:demo`）も回す。
 
 ## やってはいけないこと
 
@@ -33,7 +36,9 @@ CI（`.github/workflows/ci.yml`）は Ubuntu と Windows で `npm ci --ignore-sc
 - 保存済み・読み込んだ値を検査せずに画面（特に `style` 属性）へ入れる。色相は `safeHue` を通す
 - JSON の読み込みで島（themes）や記事の id をそのまま使う（記事の id は URL から作り直す）
 - 従量課金の API（OpenAI / Anthropic / Gemini など）を組み込む
-- ONNX Runtime の wasm やスクリプトを CDN から読む（拡張に同梱する。`embedder.ts` の `wasmPaths` と `useWasmCache = false`、`vite.config.ts` の CDN の URL を消す処理を外さない）
+- ONNX Runtime の wasm やスクリプトを CDN から読む（拡張に同梱する。`transformersEmbedder.ts` の `wasmPaths` と `useWasmCache = false`、`vite.config.ts` の CDN の URL を消す処理を外さない）
+- お試しページ（`src/demo/`・`src/map/app.ts` から）で `transformersEmbedder.ts` や transformers.js を読み込む。`vite.demo.config.ts` の検査（wasm・モデル・外部 URL が入っていたらビルドを止める）と CSP（`connect-src 'none'`）を外したり緩めたりする
+- 画面の本体（`app.ts`）で `chrome.*` を直接呼ぶ（`Platform` を通す）
 - モデルの版（`MODEL_REVISION`）を固定せずに取得する
 - `host_permissions` に固定のサイトを足す（サイトは利用者がボタンで許可する `optional_host_permissions` で扱う）
 - テストで本物のモデルやネットワークを使う（`HashEmbedder` か `src/demo/vectors.json` を使う）
