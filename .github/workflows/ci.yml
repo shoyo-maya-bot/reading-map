@@ -30,3 +30,8 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run zip
+      - run: npm run build:demo
+      # お試しページを本物のブラウザで開いて確かめる（ランナーに入っている Google Chrome を使う。ネットワークは使わない）
+      - name: お試しページの確認
+        if: runner.os == 'Linux'
+        run: CHROME_PATH="$(command -v google-chrome)" npm run e2e:demo

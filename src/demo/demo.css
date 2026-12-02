@@ -1,0 +1,134 @@
+/* お試しページだけで使う見た目（色は src/map/style.css の値を使う） */
+
+/* ---------- いちばん上の「お試し版」の帯 ---------- */
+.trial {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 20px;
+  padding: 9px 28px;
+  background: color-mix(in srgb, var(--seal) 9%, var(--paper));
+  border-bottom: 1px solid color-mix(in srgb, var(--seal) 35%, var(--rule));
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.trial p {
+  margin: 0;
+  flex: 1 1 420px;
+  min-width: 0;
+}
+.trial-tag {
+  display: inline-block;
+  margin-right: 10px;
+  padding: 0 8px;
+  border-radius: 3px;
+  background: var(--seal);
+  color: var(--seal-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.trial-link {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ---------- 航海（1 週ずつ進める操作） ---------- */
+.banner.voyage {
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+  background: var(--panel);
+}
+.voyage-where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  min-width: 0;
+}
+.route {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.route li {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink-soft);
+  background: var(--panel);
+}
+.route li + li {
+  margin-left: 14px;
+  position: relative;
+}
+/* 点と点のあいだの航路 */
+.route li + li::before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  width: 14px;
+  border-top: 1.5px dashed var(--rule);
+}
+.route li.is-done {
+  background: var(--seal);
+  border-color: var(--seal);
+}
+.route li.is-done + li.is-done::before {
+  border-top-style: solid;
+  border-top-color: var(--seal);
+}
+.voyage-label {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.voyage-count {
+  display: inline-block;
+  white-space: nowrap;
+  margin-left: 12px;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+.voyage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.voyage-hint {
+  flex-basis: 100%;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.settings .banner.voyage {
+  padding: 14px 0;
+  background: none;
+}
+
+@media (max-width: 900px) {
+  .trial {
+    padding: 8px 16px;
+  }
+  .voyage-actions .btn {
+    flex: 1 1 auto;
+  }
+  .banner.voyage {
+    gap: 8px 16px;
+  }
+  .voyage-count {
+    display: block;
+    margin-left: 0;
+  }
+  .voyage-hint {
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+}

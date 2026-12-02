@@ -3,11 +3,31 @@
 読んだ技術記事を、ブラウザの中だけで自動で分類して「学習マップ」にする Chrome 拡張（Manifest V3）です。
 自分がどの分野をどれだけ読んできたかが島の大きさで分かり、次に読むとよさそうな記事も出ます。**記録は端末の外に出しません。**
 
+**[お試しページを開く](https://shoyo-maya-bot.github.io/reading-map/)** — 拡張を入れずに、ブラウザで触れます（架空のデータ・スマートフォン可）。
+
 ![学習マップ: テーマを島として並べた海図。右に選んだ島の詳細、下に週ごとの航海日誌](docs/map.png)
 
 ## デモ
 
-公開 URL はありません（Chrome 拡張のため）。上と下の画像は、**架空の記事 46 本**（読んだ 39 本・まだ読んでいない候補 7 本。タイトル・見出し・要約・URL はすべて作りもの）で作ったデモ画面を、ビルドした拡張を Chrome に読み込んで Playwright で撮ったものです。
+### お試しページ（拡張なしで動く）
+
+**https://shoyo-maya-bot.github.io/reading-map/**
+
+[![お試しページ: 上に「お試し版」の帯と 8 週間の航海の操作、その下に島の海図と選んだ島の詳細](docs/demo.png)](https://shoyo-maya-bot.github.io/reading-map/)
+
+拡張と同じ画面のコード（`src/map/app.ts`）を、`chrome.*` に頼る部分だけ差し替えて GitHub Pages に置いたページです。**架空の技術記事 46 本**（読んだ 39 本・まだ読んでいない候補 7 本。タイトル・見出し・要約・URL はすべて作りもの）の 8 週間を「航海」として 1 週ずつ進めると、島ができて育つ様子・レベルアップ・新大陸発見の演出が見られます。
+
+- **埋め込みモデルは読み込みません。** 記事のベクトルは、拡張と同じモデル（multilingual-e5-small、同じ版）で手元で前もって作り（`npm run demo:vectors`）、ページに同梱しています。島づくり（k-means と k の自動選択）・島の名前・レベル・新大陸の判定は、モデルを使わない TypeScript のコードなので、拡張と同じコードがページの中でそのまま動きます。
+- **外部への通信はしません。** ページの CSP は `default-src 'none'`・`connect-src 'none'` です。記録はメモリの上だけにあり、ページを閉じると消えます。架空の記事のリンクは開かず、「リンク先はありません」と知らせます。
+- サイトの許可・履歴の取り込み・JSON の読み込みは、お試し版では使えません。
+
+| 1 週ずつ進めると「新大陸発見」 | スマートフォンの幅（390px） |
+| --- | --- |
+| ![航海の第 2 週で、新大陸を発見しました: Docker・マルチステージビルドの島](docs/demo-discovery.png) | ![幅 390px のお試しページ](docs/demo-mobile.png) |
+
+### 拡張の画面
+
+上と下の画像は、同じ架空の記事で作ったデモ画面を、ビルドした拡張を Chrome に読み込んで Playwright で撮ったものです。
 デモの記事のベクトルは、本番と同じモデル（multilingual-e5-small）で前もって作ったもので（[`src/demo/vectors.json`](src/demo/vectors.json)）、島の分け方と名前は拡張が実際に出した結果そのままです。
 
 | 新しいテーマを読むと「新大陸発見」 | 候補がない島では検索語を提案 | スマートフォンの幅 |
@@ -82,6 +102,15 @@ npm run fetch-model  # public/models/ にモデルを取得（約 135MB。リポ
 npm run build        # 同梱した拡張は、Hugging Face から取得しない
 ```
 
+### お試しページを手元で動かす
+
+```bash
+npm run build:demo   # dist-demo/ にお試しページができる（GitHub Pages に置くものと同じ）
+npm run dev:demo     # 開発用のサーバーで開く（表示された URL をブラウザで開く）
+```
+
+`dist-demo/` は相対パスで作るので、`https://<ユーザー名>.github.io/reading-map/` のようなパスの下にそのまま置けます。
+
 ### スクリーンショットと通しの確認（任意）
 
 `.env.example` を `.env` にコピーし、`CHROME_PATH` に [Chrome for Testing](https://googlechromelabs.github.io/chrome-for-testing/) か Chromium の場所を書きます（通常版の Chrome はコマンドラインからの拡張の読み込みを受け付けません）。
@@ -91,7 +120,12 @@ npm run screenshot   # デモ画面を docs/ に撮る
 npm run e2e          # 架空のページを開く → 記録 → 本物のモデルで埋め込み → 島ができる、までと、プライバシーの境目を確かめる
                      # （先に fetch-model と build が必要。E2E_REMOTE_MODEL=1 で Hugging Face から取得する経路を確かめる）
 npm run demo:vectors # デモの架空記事を本物のモデルでベクトルにし直す
+npm run e2e:demo     # お試しページ（先に build:demo）を /reading-map/ の下で開き、エラー・外への通信がないこと、
+                     # 島が描かれること、1 週ずつ進めて新大陸発見が出ること、幅 390px ではみ出さないことを確かめる
+npm run screenshot:demo # 同じ確認をして、docs/demo*.png を撮る
 ```
+
+お試しページの確認は普通のページを開くだけなので、`CHROME_PATH` は通常版の Chrome でもかまいません（CI では GitHub のランナーに入っている Chrome で回します）。
 
 ### Chrome ウェブストアに出す場合の手順メモ
 
@@ -120,18 +154,24 @@ flowchart LR
     Name --> View["海図・航海日誌・次に読む<br/>レベル・新大陸発見"]
   end
   HF["huggingface.co<br/>（モデルのファイル。初回のみ）"] -. "取得だけ" .-> Emb
+  Demo["お試しページ（GitHub Pages）<br/>同じ画面のコード・chrome.* だけ差し替え<br/>モデルの代わりに前もって作ったベクトル"] -. "同じ app.ts と島づくり" .-> Map
 ```
+
+お試しページは、上の図の「学習マップ」を、IndexedDB の代わりにメモリ、モデルの代わりに前もって作ったベクトルの表（同じモデルの出力）で動かしたものです。
 
 | 場所 | 役割 |
 | --- | --- |
 | `src/background.ts` | 許可したサイトのページが開かれたら `src/extract.ts` を差し込んで内容を取り出し、IndexedDB に保存 |
 | `src/extract.ts` | ページから取り出す関数と、滞在時間・スクロール量を 5 秒ごとに拡張へ送る仕組み |
 | `src/lib/` | 画面に依存しない処理（埋め込み・k-means・名前付け・レベル・週ごとの集計・おすすめ・保存・書き出し）。テストの対象 |
-| `src/map/` | 学習マップの画面（SVG の海図、航海日誌、設定、新大陸発見の演出） |
-| `src/demo/` | 架空の記事と、本物のモデルで作ったそのベクトル |
-| `scripts/` | スクリーンショット、通しの確認、モデルの取得、zip 作成、アイコン作成 |
+| `src/map/` | 学習マップの画面（SVG の海図、航海日誌、設定、新大陸発見の演出）。本体は `app.ts`、`chrome.*` に頼る部分は `platform.ts`、拡張の入口は `main.ts` |
+| `src/lib/transformersEmbedder.ts` | transformers.js と ONNX Runtime（wasm）に頼る部分。お試しページはこのファイルを読み込まない |
+| `src/demo/` | 架空の記事と、本物のモデルで作ったそのベクトル。お試しページ（`index.html`・`main.ts`）と、その差し替え部品（`platform.ts`・`precomputed.ts`・`voyage.ts`） |
+| `vite.demo.config.ts` | お試しページのビルド（`dist-demo/`。CSP の差し込みと、モデルや wasm が入っていないことの検査） |
+| `scripts/` | スクリーンショット、通しの確認（拡張・お試しページ）、モデルの取得、zip 作成、アイコン作成 |
+| `.github/workflows/pages.yml` | main への push でお試しページをビルドして GitHub Pages に出す |
 
-技術: TypeScript / Vite / transformers.js（ONNX Runtime Web の wasm）/ d3-force / IndexedDB / Vitest（fake-indexeddb）/ Biome / Playwright（playwright-core）/ GitHub Actions（Ubuntu と Windows）
+技術: TypeScript / Vite / transformers.js（ONNX Runtime Web の wasm）/ d3-force / IndexedDB / Vitest（fake-indexeddb）/ Biome / Playwright（playwright-core）/ GitHub Actions（Ubuntu と Windows）/ GitHub Pages（お試しページ）
 
 ## 進み具合
 
@@ -143,7 +183,8 @@ flowchart LR
 | 海図・島ごとの記事一覧・航海日誌・次に読む記事・検索語の提案 | できている |
 | レベル・新大陸発見の演出・レベルアップの知らせ | できている |
 | 書き出し・読み込み・すべて削除・履歴からの取り込み | できている |
-| 単体テスト（107 件。記録してよいかの判断・ページからの取り出し・細工した JSON の読み込みを含む）・CI（lint・テスト・ビルド・zip） | できている |
+| 単体テスト（124 件。記録してよいかの判断・ページからの取り出し・細工した JSON の読み込み・お試しページの部品と架空データの形を含む）・CI（lint・テスト・ビルド・zip・お試しページのビルドと確認） | できている |
+| お試しページ（拡張なしで動く・GitHub Pages への公開のワークフロー） | できている（公開には Pages の設定が必要。下の「お試しページを公開する」） |
 | 通しの確認（`npm run e2e`）を CI で回す | まだ（モデルが大きいため手元のみ） |
 | Chrome ウェブストアへの公開 | まだ |
 | 島の名前を手で直す・島を手で分ける/まとめる | まだ |
@@ -160,12 +201,22 @@ flowchart LR
 - k-means とシルエット係数はブラウザの中で計算します。作成時の環境（Node.js 22）で、デモのベクトルを少しずつずらして増やした記事で測ると、島づくりに 300 本で約 0.7 秒、1,000 本で約 2 秒、2,000 本で約 2.6 秒でした（端末によって変わります）。その間、画面は止まります。
 - モデルは初回に約 135MB を取得します（同梱すると拡張が大きくなります）。
 - JSON から読み込んだときは島を作り直すので、島の ID・発見日・色は引き継がれません。
+- お試しページで扱えるのは、同梱した架空の記事 46 本だけです（ベクトルを前もって作った記事だけ。ページの中では新しい記事を埋め込めません）。
+- お試しページの「航海」は 1 週ごとに島を作り直すので、拡張と同じく、途中で島が分かれたりまとまったりして、同じテーマが 2 度「新大陸」として見つかることがあります（手で直していない、実際の動きです）。
+
+## お試しページを公開する（GitHub Pages）
+
+1. リポジトリの **Settings → Pages → Build and deployment → Source** を **GitHub Actions** にする
+2. main に push する（または Actions の「お試しページ（GitHub Pages）」を手で動かす）と、`.github/workflows/pages.yml` がお試しページをビルドして公開する
+3. 公開先は https://shoyo-maya-bot.github.io/reading-map/
 
 ## AI の使い方の記録
 
 - 設計・コード・テスト・デモの架空データ・README は Claude Code（Anthropic）で作成しました。別のエージェントがレビューする前提です。
 - 人（作成時のエージェントを含む）が確かめたこと:
-  - `npm run lint`・`npm run typecheck`・`npm test`（107 件）・`npm run build`・`npm run zip` が通ること
+  - `npm run lint`・`npm run typecheck`・`npm test`（124 件）・`npm run build`・`npm run zip`・`npm run build:demo` が通ること
+  - お試しページを `/reading-map/` の下に置いて Chromium で開き、エラー・CSP の違反・外への通信がないこと、島が描かれること、1 週ずつ進めて新大陸発見が出て最後に最初と同じ地図になること、幅 390px ではみ出さないこと（`npm run e2e:demo`）
+  - お試しページに同梱したベクトルが、本物のモデルで作り直したものと一致すること（`npm run demo:vectors` で作り直して差分がないこと）
   - ビルドした拡張を Chrome for Testing に読み込み、架空の記事ページを開いて記録 → 本物のモデルで埋め込み → 島ができるまで（`npm run e2e`。モデル同梱と Hugging Face からの取得の両方）
   - 同じ `npm run e2e` で、記録をオフにしたあと開いたままのタブの滞在が足されないこと、CSP で外部への画像・CSS・fetch が止まること、壊れた島や細工した JSON を読み込んでも画面が開けて外部へ通信しないこと
   - 別のエージェントによる敵対的レビューの指摘（11 件）を直したこと

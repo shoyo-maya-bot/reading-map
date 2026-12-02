@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- CSP はビルド時に vite.demo.config.ts が差し込む（開発サーバーの HMR を止めないため） -->
+    <meta name="referrer" content="no-referrer" />
+    <title>読書海図 お試し版</title>
+    <meta
+      name="description"
+      content="読んだ技術記事を端末の中で分類して学習マップにする Chrome 拡張「読書海図」を、拡張を入れずに架空のデータで試せるページです。"
+    />
+    <link rel="icon" href="../../public/icons/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../map/style.css" />
+    <link rel="stylesheet" href="./demo.css" />
+  </head>
+  <body>
+    <div class="trial" role="note" aria-label="お試し版について">
+      <p>
+        <strong class="trial-tag">お試し版</strong>
+        <span>拡張を入れずに触れるお試し版です。記事のデータは架空で、本物の拡張では自分が読んだ記事で地図が育ちます。</span>
+      </p>
+      <a class="trial-link" href="https://github.com/shoyo-maya-bot/reading-map">リポジトリを見る（GitHub）</a>
+    </div>
+    <div id="app"></div>
+    <noscript><p class="fatal">このお試しページは JavaScript で動きます。</p></noscript>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

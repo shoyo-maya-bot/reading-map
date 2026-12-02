@@ -15,6 +15,7 @@ npm run lint       # Biome（書式と lint）。直せるものは npm run form
 npm run typecheck  # TypeScript
 npm test           # Vitest。埋め込みは偽物（語のハッシュ）に差し替えるので、ネットワークもモデルも不要
 npm run build      # dist/ に拡張ができる
+npm run build:demo # dist-demo/ にお試しページができる（GitHub Pages に出すもの）
 ```
 
 画面を変えたときは、`dist/` を Chrome に読み込んで（README の「Chrome に読み込む」）、学習マップのページの URL に `?demo=1` を付けて確かめてください。
@@ -30,7 +31,9 @@ npm run build
 npm run e2e          # 記録 → 埋め込み → 島ができるまでを本物の Chrome とモデルで確かめる
 ```
 
-デモの架空記事（`src/demo/articles.json`）を変えたら、`npm run demo:vectors` でベクトルを作り直し、`npm test` と `npm run screenshot` をやり直してください。
+お試しページは `npm run dev:demo` で開けます。変えたら `npm run build:demo && npm run e2e:demo` で、エラー・外への通信がないことと、幅 390px で崩れないことを確かめてください（README の画像は `npm run screenshot:demo`）。
+
+デモの架空記事（`src/demo/articles.json`）を変えたら、`npm run demo:vectors` でベクトルを作り直し、`npm test`・`npm run screenshot`・`npm run screenshot:demo` をやり直してください。
 
 ## 決まりごと
 

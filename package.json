@@ -8,6 +8,8 @@
   "scripts": {
     "build": "tsc --noEmit && vite build",
     "dev": "vite build --watch",
+    "build:demo": "tsc --noEmit && vite build --config vite.demo.config.ts",
+    "dev:demo": "vite --config vite.demo.config.ts",
     "test": "vitest run",
     "lint": "biome check .",
     "format": "biome check --write .",
@@ -17,6 +19,8 @@
     "demo:vectors": "node scripts/demo-vectors.mjs",
     "screenshot": "node --env-file-if-exists=.env scripts/screenshot.mjs",
     "e2e": "node --env-file-if-exists=.env scripts/e2e.mjs",
+    "e2e:demo": "node --env-file-if-exists=.env scripts/demo-e2e.mjs",
+    "screenshot:demo": "node --env-file-if-exists=.env scripts/demo-e2e.mjs --screenshot",
     "icons": "node --env-file-if-exists=.env scripts/icons.mjs"
   },
   "engines": {
